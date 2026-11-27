@@ -55,6 +55,8 @@ func register(owner_id: String, style_id: Variant, descriptor: Variant) -> bool:
 				if typeof(value) != TYPE_BOOL:
 					return _fail("exposed_to_mods must be boolean.")
 				style.exposed_to_mods = value
+			"material":
+				style.material = _dictionary(value, key)
 			"mod_overrides":
 				style.mod_overrides = _string_array(value, key)
 			"states":
@@ -104,6 +106,8 @@ func parse_inline(values: Dictionary) -> UIStyleDefinition:
 			return null
 		var value: Variant = values[name]
 		match name:
+			"material":
+				style.material = _dictionary(value, name)
 			"states":
 				style.states = _dictionary(value, name)
 			"transition_property":
@@ -169,7 +173,14 @@ func _convert(value: Variant, name: String, depth: int = 0) -> Variant:
 	if source.size() > MAX_ENTRIES:
 		_fail("Style array/map is too large: '%s'." % name)
 		return null
-	if name in ["min_size", "pivot_ratio", "pivot_offset", "scale", "drop_shadow_offset", "translate"]:
+	if name in ["min_size", "size"]:
+		if not UIStyleDimensions.valid_vector(source):
+			_fail("Style '%s' requires numeric or percentage x and y." % name)
+			return null
+		if typeof(source["x"]) in [TYPE_INT, TYPE_FLOAT] and typeof(source["y"]) in [TYPE_INT, TYPE_FLOAT]:
+			return Vector2(source["x"], source["y"])
+		return {"x": source["x"], "y": source["y"]}
+	if name in ["pivot_ratio", "pivot_offset", "scale", "drop_shadow_offset", "translate"]:
 		if source.has("x") and source.has("y") and source.size() == 2:
 			if typeof(source["x"]) in [TYPE_INT, TYPE_FLOAT] and typeof(source["y"]) in [TYPE_INT, TYPE_FLOAT]:
 				return Vector2(source["x"], source["y"])

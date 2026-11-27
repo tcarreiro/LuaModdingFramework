@@ -8,6 +8,7 @@ var values: Dictionary = {}
 var transition: UIStyleTransition
 var animation: UIAnimationPlayer
 var interaction: UIComponentInteraction
+var interaction_surface: UIInteractionSurface
 
 var _registry: UIComponentRegistry
 var _trusted: bool = false
@@ -26,6 +27,10 @@ func get_recognized_properties() -> Dictionary:
 
 func update(changes: Dictionary) -> bool:
 	return _registry != null and _registry.update_component(self, changes)
+
+
+func set_material_uniform(name: String, value: Variant) -> bool:
+	return _registry != null and _registry.set_material_uniform(self, name, value)
 
 
 func get_slot(slot_name: String = "default") -> Control:

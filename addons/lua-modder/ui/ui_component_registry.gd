@@ -4,6 +4,9 @@ class_name UIComponentRegistry extends Registry
 var _definitions: Dictionary[String, UIComponentDefinition] = {}
 var style_registry: UIStyleRegistry
 var animation_registry: UIAnimationRegistry
+var particle_registry: UIParticleRegistry
+var shader_registry: UIShaderRegistry
+var material_registry: UIMaterialRegistry
 var _finalized := false
 
 func register_scene(definition: UIComponentDefinition) -> bool:
@@ -75,6 +78,9 @@ func finalize() -> bool:
 		if not _validate_cycles(id, []):
 			return false
 	
+	if particle_registry != null and not particle_registry.finalize():
+		errors.append_array(particle_registry.errors)
+		return false
 	_finalized = true
 	return true
 
@@ -99,6 +105,8 @@ func get_recognized_properties(id: String, trusted: bool = false) -> Dictionary:
 	if not trusted and not definition.exposed_to_mods:
 		return {}
 	var result := definition.properties.duplicate(true)
+	if not result.has("interactive"):
+		result["interactive"] = {"type": TYPE_BOOL, "default": false, "mod_editable": true}
 	for name in UIStyleProperties.all_property_names():
 		if not result.has(name):
 			result[name] = {
@@ -205,6 +213,7 @@ func _instantiate(id: String, values: Dictionary, trusted: bool) -> UIComponentI
 		definition.apply_properties.call(instance.content_root, native_values)
 		if instance.transition != null:
 			instance.transition.refresh()
+		_attach_interaction_surface(instance)
 		return instance
 	instance._root_component = _build_tree(definition.template, instance, true)
 	if instance._root_component == null:
@@ -233,7 +242,10 @@ func _build_tree(node_data: Dictionary, owner: UIComponentInstance, is_root: boo
 	if is_root:
 		var owner_definition: UIComponentDefinition = _definitions[owner.component_id]
 		for name in owner.values:
-			if UIStyleProperties.is_property(str(name)) and not owner_definition.properties.has(name):
+			if name == "interactive":
+				resolved[name] = owner.values[name]
+				sources[name] = name
+			elif UIStyleProperties.is_property(str(name)) and not owner_definition.properties.has(name):
 				resolved[name] = owner.values[name]
 	
 	var instance := _instantiate(id, resolved, owner._trusted)
@@ -297,6 +309,8 @@ func update_component(instance: UIComponentInstance, changes: Dictionary) -> boo
 		if definition.kind == UIComponentDefinition.Kind.SCENE:
 			definition.apply_properties.call(target.content_root, values)
 		target.values.merge(values, true)
+		if values.has("interactive"):
+			_attach_interaction_surface(target)
 		if target.transition != null:
 			target.transition.refresh()
 	return true
@@ -315,6 +329,39 @@ func _plan_updates(instance: UIComponentInstance, changes: Dictionary, operation
 			if not _plan_updates(target, {binding["property"]: changes[property_name]}, operations):
 				return false
 	operations.append({"instance": instance, "values": changes})
+	return true
+
+
+func set_material_uniform(instance: UIComponentInstance, uniform_name: String, value: Variant) -> bool:
+	if instance == null or instance.content_root == null or not is_instance_valid(instance.root) or material_registry == null:
+		errors.append("Invalid component or UI material registry.")
+		return false
+	var target := instance.content_root
+	var shader_material := target.material as ShaderMaterial
+	if shader_material == null:
+		var overlay := target.get_node_or_null("UI_MaterialOverlay") as ColorRect
+		if overlay != null:
+			shader_material = overlay.material as ShaderMaterial
+	if shader_material == null and target.has_meta(&"ui_visual_target"):
+		var visual := target.get_meta(&"ui_visual_target") as Control
+		if visual != null:
+			shader_material = visual.material as ShaderMaterial
+	if shader_material == null:
+		errors.append("Component '%s' does not have an attached ShaderMaterial." % instance.component_id)
+		return false
+	var recognized := false
+	for info in shader_material.shader.get_shader_uniform_list():
+		if str(info["name"]) == uniform_name:
+			recognized = true
+			break
+	if not recognized:
+		errors.append("Unknown shader uniform '%s'." % uniform_name)
+		return false
+	var resolved := material_registry.resolve_uniform(value)
+	if resolved == null:
+		errors.append("Cannot resolve value for shader uniform '%s'." % uniform_name)
+		return false
+	shader_material.set_shader_parameter(uniform_name, resolved)
 	return true
 
 
@@ -354,6 +401,22 @@ func _drag_node(instance: UIComponentInstance, target: bool) -> Control:
 
 func _validate_values(definition: UIComponentDefinition, values: Dictionary, trusted: bool) -> bool:
 	for name in values:
+		if not trusted and name in ["preset", "material_id", "border_material", "background_material"]:
+			var resource_id := str(values[name])
+			if not resource_id.is_empty():
+				if name == "preset" and definition.id == UIBuiltinIds.PARTICLES and particle_registry != null:
+					if particle_registry.get_particles(resource_id, false) == null:
+						errors.append_array(particle_registry.errors)
+						return false
+				elif definition.id in [UIBuiltinIds.PATH, UIBuiltinIds.SHADER_OVERLAY, UIBuiltinIds.GRADIENT_SEPARATOR, UIBuiltinIds.CURVED_PANEL] and material_registry != null:
+					if material_registry.get_material(resource_id, false) == null:
+						errors.append_array(material_registry.errors)
+						return false
+		if name == "interactive":
+			if typeof(values[name]) != TYPE_BOOL:
+				errors.append("interactive must be a boolean in '%s'." % definition.id)
+				return false
+			continue
 		if name == "style_overrides":
 			if not trusted or not values[name] is Dictionary:
 				errors.append("style_overrides requires a trusted consumer Dictionary.")
@@ -426,6 +489,17 @@ func _validate_template_props(node: Dictionary, owner: UIComponentDefinition, ta
 		errors.append("Template '%s' has invalid props." % owner.id)
 		return false
 	for name in raw_props:
+		if name == "interactive" and not target.properties.has(name):
+			var option: Variant = raw_props[name]
+			if _is_binding(option):
+				var source: String = option["$prop"]
+				if not owner.properties.has(source) or owner.properties[source]["type"] != TYPE_BOOL:
+					errors.append("Invalid interactive binding '%s'." % source)
+					return false
+			elif typeof(option) != TYPE_BOOL:
+				errors.append("interactive must be a boolean in '%s'." % owner.id)
+				return false
+			continue
 		if not target.properties.has(name) and UIStyleProperties.is_property(name):
 			var inline_value: Variant = raw_props[name]
 			if _is_binding(inline_value):
@@ -566,7 +640,7 @@ func _apply_instance_style(instance: UIComponentInstance) -> bool:
 		errors.append_array(style_registry.errors)
 		return false
 	
-	var styled_root := UIStyleApplier.apply(instance.content_root, style, errors)
+	var styled_root := UIStyleApplier.apply(instance.content_root, style, errors, material_registry, instance._trusted)
 	if styled_root == null:
 		return false
 	
@@ -574,9 +648,31 @@ func _apply_instance_style(instance: UIComponentInstance) -> bool:
 	instance._style_layout = style.layout.duplicate(true)
 	if not style.states.is_empty() or not style.transition.get("properties", []).is_empty():
 		instance.transition = UIStyleTransition.new()
-		instance.transition.setup(instance.content_root, style, instance.content_root.get_meta(&"ui_visual_target", instance.content_root) as Control)
+		instance.transition.setup(instance.content_root, style, instance.content_root.get_meta(&"ui_visual_target", instance.content_root) as Control, style_registry.texture_resolver)
 	
 	return true
+
+
+func _attach_interaction_surface(instance: UIComponentInstance) -> void:
+	if instance == null or instance.content_root == null:
+		return
+	var enabled := bool(instance.values.get("interactive", false))
+	var within := false
+	if instance.transition != null:
+		for state_name in ["hover_within", "pressed_within", "focus_within"]:
+			if instance.transition.style.states.has(state_name):
+				within = true
+				break
+	if instance.interaction_surface != null:
+		instance.interaction_surface.set_interactive(enabled)
+		return
+	if not enabled and not within:
+		return
+	var surface := UIInteractionSurface.new()
+	surface.name = "UI_InteractionSurface"
+	instance.interaction_surface = surface
+	surface.setup(instance, enabled)
+	instance.root.add_child(surface)
 
 
 func _connect_template_routes(instance: UIComponentInstance, definition: UIComponentDefinition) -> bool:
@@ -712,7 +808,7 @@ func _validate_template_routes(definition: UIComponentDefinition) -> bool:
 				return false
 			child_id = named[source_name]
 		var child_definition := _definitions[child_id]
-		if not child_definition.events.has(StringName(source_event)):
+		if not child_definition.events.has(StringName(source_event)) and source_event != String(UIKeys.EVENT_ACTIVATED):
 			errors.append("Component '%s' does not declare event '%s'." % [
 				child_id, source_event
 			])

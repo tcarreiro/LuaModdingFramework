@@ -1,5 +1,4 @@
 -- FIRST FILE. Loaded by ContentState as 'core' before every other *.lua.
--- Consumer visual tokens: no Theme, LCSS or StyleBox tables.
 local function style(id, value)
 	assert(UI.define_style("core:" .. id, value), "Failed to define style: " .. id)
 end
@@ -9,22 +8,20 @@ style("page", {
 	stretch_x = "expand_fill", stretch_y = "expand_fill",
 })
 style("hero", {
-	background_color = "#121D30", stretch_x = "expand_fill", stretch_y = "expand_fill",
+	background_color = "transparent", stretch_x = "expand_fill", stretch_y = "expand_fill",
 	 border_color = "#31415E", border_width = 1 
 })
 style("hero-left", {
-	stretch_x = "expand_fill", stretch_y = "expand_fill", stretch_ratio = 65,
-	 background_color = "#17253B", padding = 28 
+	stretch_x = "expand_fill", stretch_y = "expand_fill", stretch_ratio = 60, padding = 28 
 })
 style("hero-right", {
-	stretch_x = "expand_fill", stretch_y = "expand_fill", stretch_ratio = 35,
-	 background_color = "#111A2B", padding = 34 , gap = 18,
+	stretch_x = "expand_fill", stretch_y = "expand_fill", stretch_ratio = 40, gap = 18,
 })
 style("footer", {
-	stretch_x = "expand_fill", 
-		background_color = "#0B111F", padding = 14,
-		border_color = "#344563", border_width = 1
-	
+	stretch_x = "expand_fill",
+	background_color = "#0B111FDD",
+	padding = 14,
+	gap = 0
 })
 style("panel", {
 	stretch_x = "expand_fill", stretch_y = "expand_fill", 
@@ -47,9 +44,10 @@ style("grow-horizontal", { stretch_x = "expand_fill", stretch_y = "expand_fill",
 style("column", { stretch_x = "expand_fill", gap = 14 })
 style("grid", { stretch_x = "expand_fill", gap = 8 })
 style("center", { stretch_x = "expand_fill", stretch_y = "expand_fill", alignment = "center", cross_alignment = "center", gap = 14 })
-style("menu-buttons", { stretch_x = "expand_fill", stretch_y = "expand_fill", alignment = "end", gap = 14 })
+--style("menu-buttons", { stretch_x = "expand_fill", stretch_y = "expand_fill", alignment = "end", gap = 14 })
 style("menu-bottom-gap", {min_size={x=0,y=105}})
 style("save-bottom-gap", {min_size={x=0,y=45}})
+style("background", { stretch_x = "expand_fill", stretch_y = "expand_fill" })
 style("logo", { stretch_x = "expand_fill", stretch_y = "expand_fill", min_size = {x=350,y=320} })
 style("title", { font_color = "#F4E9CF", font_size = 30})
 style("heading", { font_color = "#D7E4FC", font_size = 23 })
@@ -147,29 +145,172 @@ style("trash-overlap", {
 	justify_self = "center", align_self = "end",
 	translate = {x=0, y=24}
 })
+-- The hero viewport clips both hero columns at the footer boundary.
+style("hero-viewport", {
+	stretch_x = "expand_fill", stretch_y = "expand_fill"
+})
+-- Curved panel and interactive controls are independent layers.
+style("hero-right-stack", {
+	stretch_x = "expand_fill", stretch_y = "expand_fill"
+})
+style("menu-layout", {
+	stretch_x = "expand_fill", stretch_y = "expand_fill",
+	alignment = "end", cross_alignment = "center"
+})
+style("foreground", {
+	stretch_x = "expand_fill",
+	stretch_y = "expand_fill",
+	gap = 0
+})
+
+style("footer-layer", {
+	stretch_x = "expand_fill"
+})
+
+style("footer-border", {
+	min_size = {x=0, y=0},
+	stretch_x = "expand_fill",
+	stretch_y = "expand_fill"
+})
+-- Remove the premade's default 350x220 minimum so stack can fill the hero.
+style("curved-panel", {min_size={x=0,y=0}, stretch_x="expand_fill", stretch_y="expand_fill"})
+style("menu-buttons", {
+	min_size = {x=320, y=0},
+	gap = 14
+})
 
 UI.define_component("core:main-menu", {
-	properties={version={type="string",default="1.0.0"}},
-	tree={component="ui:div", props={style="core:page",direction="vertical"},children={
-		{component="ui:div",name="hero",props={style="core:hero",direction="horizontal"},children={
-			{component="ui:div",props={style="core:hero-left"},children={
-				{component="ui:sprite",name="logo",props={texture="core:logo.png",style="core:logo",playing=false}}
-			}},
-			{component="ui:div",props={style="core:hero-right"},children={
-				{component="ui:div",props={style="core:menu-buttons"},children={
-					{component="ui:label",props={text="EXEMPLO DO CONSUMIDOR",style="core:subtitle"}},
-					{component="ui:button",name="play",props={label="Jogar",style="core:button-gold"}},
-					{component="ui:button",name="settings",props={label="Configurações",style="core:button"}},
-					{component="ui:button",name="exit",props={label="Sair",style="core:button"}},
-					{component="ui:label",props={text="",style="core:menu-bottom-gap"}}
+	properties = {version = {type="string", default="1.0.0"}},
+	tree = {
+		component = "ui:div",
+		props = {style="core:page", direction="vertical"},
+		children = {
+			-- Full-screen stack: the background remains below everything.
+			{component="ui:stack", props={style="core:background"}, children={
+				{component="ui:sprite", name="background", props={
+					texture="core:main_menu_background_placeholder.jpg",
+					style="core:background", playing=false, pointer_events="none"
+				}},
+				-- Foreground is a vertical layout, NOT two overlapping full-screen layers.
+				{component="ui:div", props={style="core:foreground", direction="vertical"}, children={
+					-- Occupies all height except the footer. Any overflow is clipped here.
+					{component="ui:div", name="hero-viewport", props={
+						style="core:hero-viewport", clip_contents=true
+					}, children={
+						{component="ui:div", name="hero", props={
+							style="core:hero", direction="horizontal"
+						}, children={
+							{component="ui:div", props={style="core:hero-left"}, children={
+								{component="ui:sprite", name="logo", props={
+									texture="core:logo.png", style="core:logo", playing=false,
+									pointer_events="none"
+								}}
+							}},
+							{component="ui:div", props={style="core:hero-right"}, children={
+								{component="ui:stack", props={style="core:hero-right-stack"}, children={
+									-- Bézier: fills the entire right hero, but does not receive mouse input.
+									{component="ui:curved-panel", props={
+										bezier={0.35,0.0,0.32,0.32,0.16,0.46,0.2,1.0},
+										samples=128,
+										clip_side="right",
+										clip_enabled=true,
+										background_material="ui:panel-gradient",
+										border_material="ui:path-glow",
+										border_color="#99B8BE",
+										line_thickness=1.15,
+										fade_power=0.1,
+										noise_amount=1.5,
+										noise_texture="ui/noise.png",
+										glow_radius=2.0,
+										intensity=0.5,
+										style="core:curved-panel",
+										pointer_events="none"
+									}},
+									-- Buttons are in a sibling layer; they are not clipped by the Bézier.
+									{component="ui:div", props={
+										style="core:menu-layout", direction="vertical"
+									}, children={
+										{component="ui:div", props={
+											style="core:menu-buttons", direction="vertical"
+										}, children={
+											{component="ui:button", name="play", props={label="Jogar", style="core:button-gold"}},
+											{component="ui:button", name="settings", props={label="Configurações", style="core:button"}},
+											{component="ui:button", name="exit", props={label="Sair", style="core:button"}},
+											{component="ui:label", props={text="", style="core:menu-bottom-gap", pointer_events="none"}}
+										}}
+									}}
+								}}
+							}}
+						}}
+					}},
+					{
+	component = "ui:stack",
+	name = "footer-layer",
+	props = {
+		style = "core:footer-layer",
+		pointer_events = "none"
+	},
+	children = {
+		{
+			component = "ui:div",
+			name = "footer",
+			props = {
+				style = "core:footer",
+				direction = "horizontal",
+				pointer_events = "none"
+			},
+			children = {
+				{
+					component = "ui:label",
+					props = {
+						text = "",
+						style = "core:footer-spacer",
+						pointer_events = "none"
+					}
+				},
+				{
+					component = "ui:label",
+					props = {
+						text = {["$prop"]="version"},
+						style = "core:text-muted",
+						align = "right",
+						pointer_events = "none"
+					}
+				}
+			}
+		},
+		{
+			component = "ui:path",
+			name = "footer-border",
+			props = {
+				bezier = {
+					0.0, 0.0,
+					0.33, 0.0,
+					0.67, 0.0,
+					1.0, 0.0
+				},
+				samples = 3,
+				material_id = "ui:path-glow",
+				glow_color = "#99B8BE",
+				line_thickness = 1.15,
+				fade_power = 0.1,
+				noise_amount = 1.5,
+				noise_texture = "ui/noise.png",
+				glow_radius = 2.0,
+				intensity = 0.5,
+				style = "core:footer-border",
+				pointer_events = "none"
+			}
+		}
+	}
+}
 				}}
 			}}
-		}},
-		{component="ui:div",props={style="core:footer",direction="horizontal"},children={
-			{component="ui:label",props={text="LuaModdingFramework  ·  Consumer Demo",style="core:text-muted"}},
-			{component="ui:label",props={text="",style="core:footer-spacer"}},
-			{component="ui:label",props={text={ ["$prop"]="version" },style="core:text-muted",align="right"}}
-		}}
-	}},
-	events={play={source="play",event="pressed"},settings={source="settings",event="pressed"},exit={source="exit",event="pressed"}}
+		}
+	},
+	events={
+		play={source="play", event="pressed"},
+		settings={source="settings", event="pressed"},
+		exit={source="exit", event="pressed"}
+	}
 })

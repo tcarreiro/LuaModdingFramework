@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://dp0hvmdm5kup5"]
+
+[ext_resource type="Script" uid="uid://d17jbiygoe15t" path="res://addons/lua-modder/ui/premades/gradient_separator/ui_component_gradient_separator.gd" id="1_script"]
+
+[node name="GradientSeparator" type="TextureRect" unique_id=2077018816]
+mouse_filter = 2
+script = ExtResource("1_script")

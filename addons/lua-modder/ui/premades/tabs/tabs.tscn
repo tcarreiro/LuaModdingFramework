@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://vry7t878jur3"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/tabs/ui_component_tabs.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b1h0fh4rvbmic" path="res://addons/lua-modder/ui/premades/tabs/ui_component_tabs.gd" id="1_script"]
 
-[node name="Tabs" type="TabContainer"]
+[node name="Tabs" type="TabContainer" unique_id=1118199585]
 script = ExtResource("1_script")

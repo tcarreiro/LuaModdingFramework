@@ -1,7 +1,6 @@
 class_name ConsumerCatalog extends RefCounted
 
 const PAGES_PATH := "res://example/consumer/pages"
-const MODS_PATH := "res://example/consumer/mods"
 const GAME_VERSION := "1.0.0"
 
 var errors: Array[String] = []
@@ -17,7 +16,7 @@ var installed_mods: Array[ModManifest] = []
 
 func initialize() -> bool:
 	errors.clear()
-	mod_manager = ModManager.new(GAME_VERSION, MODS_PATH, "user://consumer/mods")
+	mod_manager = ModManager.new(GAME_VERSION)
 	mod_manager.discover()
 	if not mod_manager.discovery_errors.is_empty():
 		errors.append_array(mod_manager.discovery_errors)

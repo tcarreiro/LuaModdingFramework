@@ -1,1027 +1,1412 @@
 extends Control
 
+const LUA_PAGES := "res://example/premade_gallery/pages"
 const ASSET_ROOT := "user://premade_gallery"
 const ASSET_DIRECTORY := ASSET_ROOT + "/assets/ui"
+
+const DEMOS := [
+	{
+		"key": "label",
+		"title": "Label",
+		"description": "Texto, alinhamento e quebra de linhas.",
+		"sample": "gallery:demo-label",
+		"controls": [
+			{
+				"kind": "text",
+				"prop": "text",
+				"label": "Conteúdo",
+				"value": "Texto de demonstração",
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "autowrap",
+				"label": "Quebrar linhas",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "align",
+				"label": "Alinhamento",
+				"options": [
+					"left",
+					"center",
+					"right"
+				],
+				"value": "left",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "div",
+		"title": "Div",
+		"description": "BoxContainer com direção horizontal/vertical; não confundir com Stack.",
+		"sample": "gallery:demo-div",
+		"controls": [
+			{
+				"kind": "choice",
+				"prop": "direction",
+				"label": "Direção",
+				"options": [
+					"horizontal",
+					"vertical"
+				],
+				"value": "horizontal",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "button",
+		"title": "Button",
+		"description": "Botão com estados hover/pressed provenientes de estilos Lua.",
+		"sample": "gallery:demo-button",
+		"controls": [
+			{
+				"kind": "text",
+				"prop": "label",
+				"label": "Texto do botão",
+				"value": "INICIAR EXPEDIÇÃO",
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "checkbox",
+		"title": "Checkbox",
+		"description": "Alteração do estado marcado e disponível.",
+		"sample": "gallery:demo-checkbox",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "checked",
+				"label": "Marcado",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "dropdown",
+		"title": "Dropdown",
+		"description": "Seleção de opções sem recriar o componente.",
+		"sample": "gallery:demo-dropdown",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "selected",
+				"label": "Índice selecionado",
+				"value": 1,
+				"min": 0,
+				"max": 2,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "sprite",
+		"title": "Sprite",
+		"description": "Sprite sheet carregada via ModAssetRegistry.",
+		"sample": "gallery:demo-sprite",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "fps",
+				"label": "Frames por segundo",
+				"value": 5,
+				"min": 1,
+				"max": 20,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "playing",
+				"label": "Reproduzir",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "loop",
+				"label": "Loop",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "grid",
+		"title": "Grid",
+		"description": "Organização de seis células, com número de colunas ajustável.",
+		"sample": "gallery:demo-grid",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "columns",
+				"label": "Colunas",
+				"value": 3,
+				"min": 1,
+				"max": 6,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "stack",
+		"title": "Stack",
+		"description": "Camadas realmente sobrepostas; botão alinhado ao fundo do container.",
+		"sample": "gallery:demo-stack",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitar botão",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "scroll",
+		"title": "Scroll",
+		"description": "Contêiner rolável com filhos declarados em Lua.",
+		"sample": "gallery:demo-scroll",
+		"controls": [
+			{
+				"kind": "choice",
+				"prop": "direction",
+				"label": "Direção",
+				"options": [
+					"vertical",
+					"horizontal"
+				],
+				"value": "vertical",
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "vertical_scroll",
+				"label": "Barra vertical",
+				"options": [
+					"auto",
+					"always",
+					"disabled"
+				],
+				"value": "auto",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "text-input",
+		"title": "TextInput",
+		"description": "Campo de texto validável.",
+		"sample": "gallery:demo-text-input",
+		"controls": [
+			{
+				"kind": "text",
+				"prop": "text",
+				"label": "Texto",
+				"value": "Olá, Godot!",
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "editable",
+				"label": "Permitir edição",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "modal",
+		"title": "Modal",
+		"description": "Abrir e fechar um modal REAL no CanvasLayer com backdrop; configuração dinâmica via Lua.",
+		"sample": "gallery:demo-modal",
+		"controls": [
+			{"kind": "toggle", "prop": "open", "label": "Modal aberto", "value": false},
+			{"kind": "text", "prop": "title", "label": "Título", "value": "Modal em Lua"},
+			{"kind": "toggle", "prop": "closeable", "label": "Exibir fechar (X)", "value": true},
+			{"kind": "toggle", "prop": "draggable", "label": "Arrastável", "value": false}
+		]
+	},
+	{
+		"key": "slider",
+		"title": "Slider",
+		"description": "Controle de valores nativo.",
+		"sample": "gallery:demo-slider",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "value",
+				"label": "Valor",
+				"value": 35,
+				"min": 0,
+				"max": 100,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "step",
+				"label": "Passo",
+				"value": 1,
+				"min": 1,
+				"max": 20,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "editable",
+				"label": "Editável",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "progress-bar",
+		"title": "ProgressBar",
+		"description": "Barra de progresso dinâmica.",
+		"sample": "gallery:demo-progress-bar",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "value",
+				"label": "Progresso",
+				"value": 65,
+				"min": 0,
+				"max": 100,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "toggle",
+		"title": "Toggle",
+		"description": "Botão de seleção do tipo CheckButton.",
+		"sample": "gallery:demo-toggle",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "checked",
+				"label": "Ativo",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "separator",
+		"title": "Separator",
+		"description": "Separador nativo, sem shader; espessura e orientação variáveis.",
+		"sample": "gallery:demo-separator",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "thickness",
+				"label": "Espessura",
+				"value": 3,
+				"min": 1,
+				"max": 16,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "direction",
+				"label": "Orientação",
+				"options": [
+					"horizontal",
+					"vertical"
+				],
+				"value": "horizontal",
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "color",
+				"label": "Cor",
+				"options": [
+					"#73D7FF",
+					"#E8C67A",
+					"#D7A6FF"
+				],
+				"value": "#73D7FF",
+				"target": "target",
+				"convert": "color"
+			}
+		]
+	},
+	{
+		"key": "radio-button",
+		"title": "RadioButton",
+		"description": "Seleção exclusiva compartilhada pelos irmãos.",
+		"sample": "gallery:demo-radio-button",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitar primeira opção",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "tabs",
+		"title": "Tabs",
+		"description": "Alterna entre panes reais, declarados em Lua.",
+		"sample": "gallery:demo-tabs",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "selected_tab",
+				"label": "Aba ativa",
+				"value": 0,
+				"min": 0,
+				"max": 1,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "tooltip",
+		"title": "Tooltip",
+		"description": "Dica contextual que acompanha os filhos.",
+		"sample": "gallery:demo-tooltip",
+		"controls": [
+			{
+				"kind": "text",
+				"prop": "text",
+				"label": "Mensagem",
+				"value": "Tooltip gerenciado pelo premade",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "list",
+		"title": "List",
+		"description": "ItemList nativo com múltipla seleção e colunas.",
+		"sample": "gallery:demo-list",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "columns",
+				"label": "Colunas",
+				"value": 1,
+				"min": 1,
+				"max": 3,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "multi_select",
+				"label": "Múltipla seleção",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "drag-container",
+		"title": "DragContainer",
+		"description": "Drag no UIRootHost, preview no CanvasLayer acima de modais.",
+		"sample": "gallery:demo-drag-container",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "can_drag",
+				"label": "Pode arrastar",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "can_receive",
+				"label": "Pode receber",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "context-menu",
+		"title": "ContextMenu",
+		"description": "Menu com itens reutilizáveis; fechamento opcional.",
+		"sample": "gallery:demo-context-menu",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "close_on_select",
+				"label": "Fechar ao escolher",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "color-picker",
+		"title": "ColorPicker",
+		"description": "Escolha uma cor no controle; presets também podem vir do consumidor.",
+		"sample": "gallery:demo-color-picker",
+		"controls": [
+			{
+				"kind": "choice",
+				"prop": "color",
+				"label": "Cor",
+				"options": [
+					"#73D7FF",
+					"#EAC77A",
+					"#B7A2FF"
+				],
+				"value": "#73D7FF",
+				"target": "target",
+				"convert": "color"
+			}
+		]
+	},
+	{
+		"key": "spin-box",
+		"title": "SpinBox",
+		"description": "Entrada numérica com prefixo, passo e limites.",
+		"sample": "gallery:demo-spin-box",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "value",
+				"label": "Valor",
+				"value": 25,
+				"min": 0,
+				"max": 100,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "step",
+				"label": "Passo",
+				"value": 1,
+				"min": 1,
+				"max": 10,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "tree",
+		"title": "Tree",
+		"description": "Hierarquia nativa montada por opções Lua.",
+		"sample": "gallery:demo-tree",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "hide_root",
+				"label": "Ocultar raiz",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "columns",
+				"label": "Colunas",
+				"value": 1,
+				"min": 1,
+				"max": 3,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "text-area",
+		"title": "TextArea",
+		"description": "Texto multilinha com wrap.",
+		"sample": "gallery:demo-text-area",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "wrap",
+				"label": "Quebrar linhas",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "editable",
+				"label": "Permitir edição",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "rich-text",
+		"title": "RichText",
+		"description": "BBCode e formatação do texto.",
+		"sample": "gallery:demo-rich-text",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "bbcode",
+				"label": "Interpretar BBCode",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "fit_content",
+				"label": "Ajustar à altura do texto",
+				"value": true,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "accordion",
+		"title": "Accordion",
+		"description": "Expandir e recolher a região de conteúdo.",
+		"sample": "gallery:demo-accordion",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "expanded",
+				"label": "Expandido",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "text",
+				"prop": "title",
+				"label": "Título",
+				"value": "Detalhes da expedição",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "split-container",
+		"title": "SplitContainer",
+		"description": "Divisor arrastável entre painéis independentes.",
+		"sample": "gallery:demo-split-container",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "split_offset",
+				"label": "Deslocamento",
+				"value": 0,
+				"min": -130,
+				"max": 130,
+				"step": 5,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "collapsed",
+				"label": "Recolher",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "texture-button",
+		"title": "TextureButton",
+		"description": "Texturas de estados carregadas pelo registry de assets.",
+		"sample": "gallery:demo-texture-button",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "file-dialog",
+		"title": "FileDialog",
+		"description": "Abrir arquivo no user://; interação segura sem acesso irrestrito.",
+		"sample": "gallery:demo-file-dialog",
+		"controls": [
+			{
+				"kind": "text",
+				"prop": "title",
+				"label": "Título",
+				"value": "Escolha um arquivo",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "item-slot",
+		"title": "ItemSlot",
+		"description": "Slot nativo; o consumidor pode compor botões e itens em Lua.",
+		"sample": "gallery:demo-item-slot",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "selected",
+				"label": "Selecionado",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "disabled",
+				"label": "Desabilitado",
+				"value": false,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "particles",
+		"title": "Particles",
+		"description": "Emissão configurável, preset e textura do registry de assets.",
+		"sample": "gallery:demo-particles",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "emitting",
+				"label": "Emitindo",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "one_shot",
+				"label": "Disparo único",
+				"value": false,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "amount",
+				"label": "Quantidade",
+				"value": 40,
+				"min": 1,
+				"max": 120,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "lifetime",
+				"label": "Duração",
+				"value": 2.25,
+				"min": 0.3,
+				"max": 6,
+				"step": 0.05,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "spread",
+				"label": "Dispersão",
+				"value": 28,
+				"min": 0,
+				"max": 180,
+				"step": 1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "shader-overlay",
+		"title": "ShaderOverlay · SDF",
+		"description": "Halo, ruído animado e brilho em camada independente.",
+		"sample": "gallery:demo-shader-overlay",
+		"controls": [
+			{"kind": "range", "prop": "outset", "label": "Margem externa (px)", "value": 18.0, "min": 0, "max": 30, "step": 1, "target": "target"},
+			{"kind": "range", "prop": "corner_radius", "label": "Raio SDF (-1 = automático)", "value": -1.0, "min": -1, "max": 40, "step": 1, "target": "target"},
+			{"kind": "range", "prop": "outer_width", "label": "Alcance do brilho externo", "value": 12.0, "min": 0, "max": 40, "step": 1, "target": "target"},
+			{
+				"kind": "range",
+				"prop": "activation",
+				"label": "Ativação",
+				"value": 1,
+				"min": 0,
+				"max": 1,
+				"step": 0.05,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "intensity",
+				"label": "Intensidade",
+				"value": 1.2,
+				"min": 0,
+				"max": 4,
+				"step": 0.05,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "inner_width",
+				"label": "Largura interna",
+				"value": 30,
+				"min": 0,
+				"max": 80,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "noise_amount",
+				"label": "Noise",
+				"value": 0.5,
+				"min": 0,
+				"max": 2,
+				"step": 0.05,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "pulse_speed",
+				"label": "Velocidade do pulso",
+				"value": 2,
+				"min": 0,
+				"max": 6,
+				"step": 0.1,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "gradient-separator",
+		"title": "GradientSeparator",
+		"description": "Centro luminoso; halo, cor e animação controláveis.",
+		"sample": "gallery:demo-gradient-separator",
+		"controls": [
+			{"kind": "range", "prop": "peak_position", "label": "Centro luminoso", "value": 0.5, "min": 0.05, "max": 0.95, "step": 0.01, "target": "target"},
+			{
+				"kind": "toggle",
+				"prop": "glow",
+				"label": "Halo",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "pulsing",
+				"label": "Pulsar",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "thickness",
+				"label": "Espessura",
+				"value": 3,
+				"min": 1,
+				"max": 12,
+				"step": 0.5,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "glow_radius",
+				"label": "Raio do halo",
+				"value": 12,
+				"min": 1,
+				"max": 30,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "intensity",
+				"label": "Intensidade",
+				"value": 1.5,
+				"min": 0,
+				"max": 4,
+				"step": 0.1,
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "color",
+				"label": "Cor",
+				"options": [
+					"#73D7FF",
+					"#EAC77A",
+					"#D8A4FF"
+				],
+				"value": "#73D7FF",
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "background-gradient",
+		"title": "BackgroundGradient",
+		"description": "GradientTexture2D definido em Lua: stops, alpha, direção e modo de preenchimento.",
+		"sample": "gallery:demo-background-gradient",
+		"controls": [
+			{
+				"kind": "choice",
+				"prop": "sample",
+				"label": "Modelo",
+				"options": [
+					"Azul linear",
+					"Dourado linear",
+					"Radial"
+				],
+				"value": "Azul linear",
+				"target": "target",
+				"convert": "variant"
+			}
+		],
+		"variants": {
+			"Azul linear": "gallery:demo-background-gradient",
+			"Dourado linear": "gallery:demo-background-gradient-gold",
+			"Radial": "gallery:demo-background-gradient-radial"
+		}
+	},
+	{
+		"key": "path",
+		"title": "Path · Bézier",
+		"description": "Malha UV sobre curva: fade, halo, noise e pulso.",
+		"sample": "gallery:demo-path",
+		"controls": [
+			{
+				"kind": "range",
+				"prop": "intensity",
+				"label": "Intensidade",
+				"value": 1.5,
+				"min": 0,
+				"max": 4,
+				"step": 0.1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "fade_power",
+				"label": "Fade nas pontas",
+				"value": 0.9,
+				"min": 0,
+				"max": 4,
+				"step": 0.1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "glow_radius",
+				"label": "Raio halo",
+				"value": 17,
+				"min": 0,
+				"max": 40,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "line_thickness",
+				"label": "Espessura",
+				"value": 3,
+				"min": 1,
+				"max": 10,
+				"step": 0.5,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "pulsing",
+				"label": "Pulsar",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "flow_speed",
+				"label": "Fluxo do noise",
+				"value": 0.22,
+				"min": 0,
+				"max": 2,
+				"step": 0.05,
+				"target": "target"
+			}
+		]
+	},
+	{
+		"key": "curved-panel",
+		"title": "CurvedPanel · máscara",
+		"description": "Recorte real dos filhos do slot content; overlay fora da máscara.",
+		"sample": "gallery:demo-curved-panel",
+		"controls": [
+			{
+				"kind": "toggle",
+				"prop": "clip_enabled",
+				"label": "Recortar conteúdo",
+				"value": true,
+				"target": "target"
+			},
+			{
+				"kind": "choice",
+				"prop": "clip_side",
+				"label": "Lado do recorte",
+				"options": [
+					"right",
+					"left"
+				],
+				"value": "right",
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "intensity",
+				"label": "Intensidade borda",
+				"value": 1.5,
+				"min": 0,
+				"max": 4,
+				"step": 0.1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "glow_radius",
+				"label": "Raio halo",
+				"value": 13,
+				"min": 0,
+				"max": 30,
+				"step": 1,
+				"target": "target"
+			},
+			{
+				"kind": "range",
+				"prop": "line_thickness",
+				"label": "Espessura",
+				"value": 2,
+				"min": 0,
+				"max": 10,
+				"step": 0.5,
+				"target": "target"
+			},
+			{
+				"kind": "toggle",
+				"prop": "pulsing",
+				"label": "Pulsar",
+				"value": true,
+				"target": "target"
+			}
+		]
+	}
+]
 
 var _assets: ModAssetRegistry
 var _styles: UIStyleRegistry
 var _components: UIComponentRegistry
+var _animations: UIAnimationRegistry
 var _catalog: UIPremadeCatalog
 var _host: UIRootHost
-
-var _content: VBoxContainer
+var _app: UIComponentInstance
 var _status: UIComponentInstance
+var _sections_mount: Control
+var _section_mounts: Dictionary = {}
+var _samples: Dictionary = {}
 var _instances: Array[UIComponentInstance] = []
-
-var _modal_instance: UIComponentInstance
+var _modal_dialog: UIComponentInstance
 var _modal_wrapper: Control
-var _modal_children: Array[UIComponentInstance] = []
+var _modal_open_inspector: UIComponentInstance
+var _modal_syncing := false
+var _modal_options := {"title": "Modal em Lua", "closeable": true, "draggable": false}
 
 
 func _ready() -> void:
-	if not _create_demo_assets():
+	if not _prepare_assets() or not _initialize_catalog():
 		return
-	if not _initialize_catalog():
-		return
-
 	_host = UIRootHost.new()
 	add_child(_host)
-
-	_create_page()
-	_create_examples()
+	_app = _spawn("gallery:app")
+	if _app == null:
+		return
+	_host.screen_root.add_child(_app.root)
+	_app.root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sections := _named(_app, "sections")
+	_sections_mount = sections.get_slot() if sections != null else null
+	_status = _named(_app, "status")
+	if _sections_mount == null:
+		push_error("Gallery: o template Lua não expõe a região sections.")
+		return
+	for i in range(DEMOS.size()):
+		_build_section(i)
 
 
 func _initialize_catalog() -> bool:
 	var manifest := ModManifest.new()
 	manifest.id = "gallery"
+	manifest.version = "1.0.0"
 	manifest.root_path = ASSET_ROOT
-
 	var manifests: Array[ModManifest] = [manifest]
-
 	_assets = ModAssetRegistry.new()
 	_assets.configure(manifests)
-
 	_styles = UIStyleRegistry.new()
 	_styles.texture_resolver = Callable(_assets, "get_texture")
 	_styles.sound_resolver = Callable(_assets, "get_sound")
-
 	_components = UIComponentRegistry.new()
 	_components.style_registry = _styles
-
+	_animations = UIAnimationRegistry.new()
+	_components.animation_registry = _animations
 	_catalog = UIPremadeCatalog.new(_assets)
-
 	if not _catalog.install(_components, _styles):
-		push_error(str(_catalog.errors))
+		push_error("Gallery: catálogo de premades: %s" % str(_catalog.errors))
 		return false
 
-	if not PremadeGalleryStyles.register(_styles):
+	var state := ContentState.new(ContentTypeRegistry.new(), _components, ["gallery"])
+	state.start({}, {"gallery": "1.0.0"})
+	var files: Array[String] = []
+	var folder := DirAccess.open(LUA_PAGES)
+	if folder == null:
+		push_error("Gallery: pasta Lua não encontrada: " + LUA_PAGES)
 		return false
-
-	if not _styles.finalize():
-		push_error(str(_styles.errors))
+	for _name in folder.get_files():
+		if _name.ends_with(".lua"):
+			files.append(_name)
+	files.sort()
+	for _name in files:
+		var path := LUA_PAGES.path_join(_name)
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null or not state.execute(file.get_as_text(), "gallery", path):
+			push_error("Gallery: falha ao registrar '%s': %s" % [path, str(state.get_errors())])
+			state.close()
+			return false
+	if state.finish() == null:
+		push_error("Gallery: Content Stage: %s" % str(state.get_errors()))
 		return false
-
-	if not _components.finalize():
-		push_error(str(_components.errors))
+	if not _styles.finalize() or not _animations.finalize() or not _components.finalize():
+		push_error("Gallery: erro ao finalizar registries. Style=%s, Animation=%s, Component=%s" % [str(_styles.errors), str(_animations.errors), str(_components.errors)])
 		return false
-
 	return true
 
 
-func _create_page() -> void:
-	var background := ColorRect.new()
-	background.color = Color("#0B1019")
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var page_scroll := ScrollContainer.new()
-	page_scroll.name = "GalleryScroll"
-	add_child(page_scroll)
-	page_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page_scroll.offset_left = 24
-	page_scroll.offset_top = 20
-	page_scroll.offset_right = -24
-	page_scroll.offset_bottom = -20
-
-	_content = VBoxContainer.new()
-	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override(&"separation", 16)
-	page_scroll.add_child(_content)
-
-	_add(_content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Framework Lua Modder — Premades",
-		UIKeys.PROP_STYLE: "gallery:heading"
-	})
-
-	_add(_content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Galeria independente de componentes, estilos e interações.",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-	_status = _add(_content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Interaja com os componentes abaixo.",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
+func _prepare_assets() -> bool:
+	var directory := ProjectSettings.globalize_path(ASSET_DIRECTORY)
+	if DirAccess.make_dir_recursive_absolute(directory) != OK:
+		push_error("Gallery: não foi possível criar o diretório de assets.")
+		return false
+	var sheet := Image.create_empty(128, 32, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color.TRANSPARENT)
+	var colors := [Color("#77C8FF"), Color("#A38AFF"), Color("#FFD178"), Color("#77E3AD")]
+	for i in range(4):
+		sheet.fill_rect(Rect2i(i * 32 + 4, 4, 24, 24), colors[i])
+	var icon := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	icon.fill(Color.TRANSPARENT)
+	icon.fill_rect(Rect2i(4, 4, 24, 24), Color("#88C9F0"))
+	icon.fill_rect(Rect2i(10, 10, 12, 12), Color("#1A304A"))
+	for _name in ["sprite_sheet.png", "icon.png"]:
+		var image: Image = sheet if _name == "sprite_sheet.png" else icon
+		if image.save_png(ASSET_DIRECTORY.path_join(_name)) != OK:
+			push_error("Gallery: não foi possível criar '%s'." % _name)
+			return false
+	for _name in ["noise.png", "smoke.png"]:
+		var src := ProjectSettings.globalize_path("res://example/premade_gallery/assets/" + _name)
+		var dst := ProjectSettings.globalize_path(ASSET_DIRECTORY.path_join(_name))
+		if DirAccess.copy_absolute(src, dst) != OK:
+			push_error("Gallery: não foi possível copiar o asset '%s'." % _name)
+			return false
+	return true
 
 
-func _create_examples() -> void:
-	_demo_label()
-	_demo_div()
-	_demo_button()
-	_demo_checkbox()
-	_demo_dropdown()
-	_demo_sprite()
-	_demo_grid()
-	_demo_stack()
-	_demo_scroll()
-	_demo_text_input()
-	_demo_modal()
-	_demo_slider()
-	_demo_progress_bar()
-	_demo_toggle()
-	_demo_separator()
-	_demo_radio_button()
-	_demo_tabs()
-	_demo_tooltip()
-	_demo_list()
-	_demo_drag_container()
-	_demo_context_menu()
-	_demo_color_picker()
-	_demo_spin_box()
-	_demo_tree()
-	_demo_text_area()
-	_demo_rich_text()
-	_demo_accordion()
-	_demo_split_container()
-	_demo_texture_button()
-	_demo_file_dialog()
-
-
-func _add(parent: Control, id: String, properties: Dictionary = {}) -> UIComponentInstance:
-	if parent == null:
-		push_error("Gallery: parent is null for '%s'." % id)
-		return null
-
-	var instance := _components.instantiate_component(id, properties)
-
+func _spawn(id: String, props: Dictionary = {}) -> UIComponentInstance:
+	_components.errors.clear()
+	var instance := _components.instantiate_component(id, props, true)
 	if instance == null:
-		push_error("Gallery: %s: %s" % [id, str(_components.errors)])
-		return null
-
-	parent.add_child(instance.root)
-	_instances.append(instance)
+		push_error("Gallery: não foi possível criar '%s': %s" % [id, str(_components.errors)])
+	else:
+		_instances.append(instance)
 	return instance
 
 
-func _section(title: String, description: String) -> Control:
-	var card := _add(_content, UIBuiltinIds.DIV, {
-		UIKeys.PROP_STYLE: "gallery:card"
-	})
-
-	if card == null:
-		return _content
-
-	card.root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var content := card.get_slot()
-	if content == null:
-		return _content
-
-	content.add_theme_constant_override(&"separation", 12)
-
-	_add(content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: title,
-		UIKeys.PROP_STYLE: "gallery:heading"
-	})
-
-	_add(content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: description,
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-	return content
-
-
-func _row(parent: Control) -> Control:
-	var stack := _add(parent, UIBuiltinIds.STACK, {
-		UIKeys.PROP_DIRECTION: "horizontal",
-		UIKeys.PROP_STYLE: "gallery:stack"
-	})
-
-	return stack.get_slot() if stack != null else parent
-
-
-func _set_status(message: String) -> void:
-	if _status != null and is_instance_valid(_status.root):
-		_status.update({UIKeys.PROP_TEXT: message})
-
-
-# ------------------------------------------------------------
-# Label
-# ------------------------------------------------------------
-
-func _demo_label() -> void:
-	var content := _section(
-		"Label",
-		"Texto, alinhamento e transição de hover."
-	)
-
-	var label := _add(content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Este Label reage ao hover",
-		UIKeys.PROP_STYLE: "gallery:hover-label"
-	})
-
-	if label != null:
-		label.on_event(UIKeys.EVENT_MOUSE_ENTERED, func(_event: Dictionary) -> void:
-			_set_status("Label: mouse_entered.")
-		)
-
-		label.on_event(UIKeys.EVENT_MOUSE_EXITED, func(_event: Dictionary) -> void:
-			_set_status("Label: mouse_exited.")
-		)
-
-	_add(content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Texto centralizado",
-		UIKeys.PROP_ALIGN: "center",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-
-# ------------------------------------------------------------
-# Div
-# ------------------------------------------------------------
-
-func _demo_div() -> void:
-	var content := _section(
-		"Div",
-		"Composição, 9-slice, padding e mudança de cor no hover."
-	)
-
-	var div := _add(content, UIBuiltinIds.DIV, {
-		UIKeys.PROP_STYLE: "gallery:card",
-		UIKeys.PROP_DIRECTION: "vertical"
-	})
-
-	if div != null:
-		_add(div.get_slot(), UIBuiltinIds.LABEL, {
-			UIKeys.PROP_TEXT: "Este painel utiliza background_image e 9-slice.",
-			UIKeys.PROP_STYLE: "gallery:subtitle"
-		})
-
-	var hover_div := _add(content, UIBuiltinIds.DIV, {
-		UIKeys.PROP_STYLE: "gallery:hover-div"
-	})
-
-	if hover_div != null:
-		_add(hover_div.get_slot(), UIBuiltinIds.LABEL, {
-			UIKeys.PROP_TEXT: "Passe o cursor sobre este painel.",
-			UIKeys.PROP_STYLE: "gallery:subtitle"
-		})
-
-		hover_div.on_event(UIKeys.EVENT_MOUSE_ENTERED, func(_event: Dictionary) -> void:
-			_set_status("Div: hover iniciado.")
-		)
-
-
-# ------------------------------------------------------------
-# Button
-# ------------------------------------------------------------
-
-func _demo_button() -> void:
-	var content := _section(
-		"Button",
-		"Ícone, alinhamento, clique, estados e botão desabilitado."
-	)
-
-	var row := _row(content)
-
-	var button := _add(row, UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Confirmar",
-		UIKeys.PROP_ICON: "gallery:ui/icon.png",
-		UIKeys.PROP_ICON_ALIGNMENT: "left"
-	})
-
-	if button != null:
-		button.on_event(UIKeys.EVENT_PRESSED, func(_event: Dictionary) -> void:
-			_set_status("Button: pressed.")
-		)
-
-	_add(row, UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Desabilitado",
-		UIKeys.PROP_DISABLED: true
-	})
-
-	var second_row := _row(content)
-
-	var icon_right := _add(second_row, UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Ícone à direita",
-		UIKeys.PROP_ICON: "gallery:ui/icon.png",
-		UIKeys.PROP_ICON_ALIGNMENT: "right"
-	})
-
-	if icon_right != null:
-		icon_right.on_event(UIKeys.EVENT_PRESSED, func(_event: Dictionary) -> void:
-			_set_status("Button: ícone à direita.")
-		)
-
-
-# ------------------------------------------------------------
-# Checkbox
-# ------------------------------------------------------------
-
-func _demo_checkbox() -> void:
-	var content := _section(
-		"Checkbox",
-		"Seleção booleana, evento toggled e estado disabled."
-	)
-
-	var row := _row(content)
-
-	var checkbox := _add(row, UIBuiltinIds.CHECKBOX, {
-		UIKeys.PROP_LABEL: "Ativar efeitos",
-		UIKeys.PROP_CHECKED: true
-	})
-
-	if checkbox != null:
-		checkbox.on_event(UIKeys.EVENT_TOGGLED, func(event: Dictionary) -> void:
-			var arguments: Array = event.get("arguments", [])
-			if not arguments.is_empty():
-				_set_status("Checkbox: %s" % str(arguments[0]))
-		)
-
-	_add(row, UIBuiltinIds.CHECKBOX, {
-		UIKeys.PROP_LABEL: "Bloqueado",
-		UIKeys.PROP_CHECKED: true,
-		UIKeys.PROP_DISABLED: true
-	})
-	
-	_add(row, UIBuiltinIds.CHECKBOX, {
-		UIKeys.PROP_LABEL: "Desmarcado",
-		UIKeys.PROP_CHECKED: false
-	})
-
-
-# ------------------------------------------------------------
-# Dropdown
-# ------------------------------------------------------------
-
-func _demo_dropdown() -> void:
-	var content := _section(
-		"Dropdown",
-		"Lista de opções, seleção e evento item_selected."
-	)
-
-	var dropdown := _add(content, UIBuiltinIds.DROPDOWN, {
-		UIKeys.PROP_OPTIONS: ["Baixo", "Médio", "Alto", "Ultra"],
-		UIKeys.PROP_SELECTED: 1
-	})
-
-	if dropdown != null:
-		dropdown.on_event(UIKeys.EVENT_ITEM_SELECTED, func(event: Dictionary) -> void:
-			var arguments: Array = event.get("arguments", [])
-			if not arguments.is_empty():
-				_set_status("Dropdown: índice %s" % str(arguments[0]))
-		)
-
-	_add(content, UIBuiltinIds.DROPDOWN, {
-		UIKeys.PROP_OPTIONS: ["Opção indisponível"],
-		UIKeys.PROP_SELECTED: 0,
-		UIKeys.PROP_DISABLED: true
-	})
-
-
-# ------------------------------------------------------------
-# Sprite
-# ------------------------------------------------------------
-
-func _demo_sprite() -> void:
-	var content := _section(
-		"Sprite",
-		"Sprite sheet animada, filtragem nearest, repeat e controle de reprodução."
-	)
-
-	var row := _row(content)
-
-	var sprite := _add(row, UIBuiltinIds.SPRITE, {
-		UIKeys.PROP_TEXTURE: "gallery:ui/sprite_sheet.png",
-		UIKeys.PROP_HFRAMES: 4,
-		UIKeys.PROP_VFRAMES: 1,
-		UIKeys.PROP_FRAME_COUNT: 4,
-		UIKeys.PROP_FPS: 4.0,
-		UIKeys.PROP_FILTER_MODE: "nearest",
-		UIKeys.PROP_REPEAT: "disabled",
-		UIKeys.PROP_LOOP: true,
-		UIKeys.PROP_PLAYING: true,
-		UIKeys.PROP_STYLE: "gallery:sprite"
-	})
-
-	var button := _add(row, UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Pausar"
-	})
-
-	if sprite != null and button != null:
-		var playing := [true]
-
-		button.on_event(UIKeys.EVENT_PRESSED, func(_event: Dictionary) -> void:
-			playing[0] = not playing[0]
-
-			sprite.update({
-				UIKeys.PROP_PLAYING: playing[0]
-			})
-
-			button.update({
-				UIKeys.PROP_LABEL: "Pausar" if playing[0] else "Continuar"
-			})
-
-			_set_status("Sprite: reproduzindo." if playing[0] else "Sprite: pausado.")
-		)
-
-	var second_row := _row(content)
-
-	_add(second_row, UIBuiltinIds.SPRITE, {
-		UIKeys.PROP_TEXTURE: "gallery:ui/icon.png",
-		UIKeys.PROP_PLAYING: false,
-		UIKeys.PROP_FILTER_MODE: "linear",
-		UIKeys.PROP_REPEAT: "inherit",
-		UIKeys.PROP_STYLE: "gallery:sprite"
-	})
-
-	_add(second_row, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Imagem estática com filtro linear.",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-
-# ------------------------------------------------------------
-# Grid
-# ------------------------------------------------------------
-
-func _demo_grid() -> void:
-	var content := _section(
-		"Grid",
-		"Grade de quatro colunas, espaçamento via estilo e botões interativos."
-	)
-
-	var grid := _add(content, UIBuiltinIds.GRID, {
-		UIKeys.PROP_COLUMNS: 4,
-		UIKeys.PROP_STYLE: "gallery:grid"
-	})
-
-	if grid == null:
+func _named(_owner: UIComponentInstance, _name: String) -> UIComponentInstance:
+	if _owner == null:
+		return null
+	return _owner._named_children.get(_name) as UIComponentInstance
+
+
+func _build_section(index: int) -> void:
+	var data: Dictionary = DEMOS[index]
+	var section := _spawn("gallery:section", {"title": data["title"], "description": data["description"]})
+	if section == null:
 		return
-
-	for index in range(8):
-		var button := _add(grid.get_slot(), UIBuiltinIds.BUTTON, {
-			UIKeys.PROP_LABEL: str(index + 1)
-		})
-
-		if button != null:
-			button.on_event(
-				UIKeys.EVENT_PRESSED,
-				Callable(self, "_on_grid_pressed").bind(index)
-			)
-
-
-func _on_grid_pressed(_event: Dictionary, index: int) -> void:
-	_set_status("Grid: célula %d." % (index + 1))
-
-
-# ------------------------------------------------------------
-# Stack
-# ------------------------------------------------------------
-
-func _demo_stack() -> void:
-	var content := _section(
-		"Stack",
-		"Distribuição horizontal e vertical com gap definido por estilo."
-	)
-
-	var row := _row(content)
-
-	for text_value in ["Primeiro", "Segundo", "Terceiro"]:
-		_add(row, UIBuiltinIds.LABEL, {
-			UIKeys.PROP_TEXT: text_value,
-			UIKeys.PROP_STYLE: "gallery:hover-label"
-		})
-
-	var vertical := _add(content, UIBuiltinIds.STACK, {
-		UIKeys.PROP_DIRECTION: "vertical",
-		UIKeys.PROP_STYLE: "gallery:stack"
-	})
-
-	if vertical != null:
-		for text_value in ["Linha A", "Linha B", "Linha C"]:
-			_add(vertical.get_slot(), UIBuiltinIds.LABEL, {
-				UIKeys.PROP_TEXT: text_value,
-				UIKeys.PROP_STYLE: "gallery:subtitle"
-			})
-
-
-# ------------------------------------------------------------
-# Scroll
-# ------------------------------------------------------------
-
-func _demo_scroll() -> void:
-	var content := _section(
-		"Scroll",
-		"Área rolável com tamanho limitado, padding interno e conteúdo extenso."
-	)
-
-	var viewport := Control.new()
-	viewport.name = "ScrollDemoViewport"
-	viewport.custom_minimum_size = Vector2(0, 200)
-	viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_child(viewport)
-
-	var scroll := _add(viewport, UIBuiltinIds.SCROLL, {
-		UIKeys.PROP_VERTICAL_SCROLL: "auto",
-		UIKeys.PROP_HORIZONTAL_SCROLL: "disabled",
-		UIKeys.PROP_STYLE: "gallery:scroll"
-	})
-
-	if scroll == null:
+	_sections_mount.add_child(section.root)
+	var preview := _named(section, "preview")
+	var inspector := _named(section, "controls")
+	if preview == null or inspector == null:
+		push_error("Gallery: section não definiu os dois slots esperados.")
 		return
-
-	scroll.root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	for index in range(16):
-		_add(scroll.get_slot(), UIBuiltinIds.LABEL, {
-			UIKeys.PROP_TEXT: "Linha rolável %02d" % (index + 1),
-			UIKeys.PROP_STYLE: "gallery:subtitle"
-		})
+	var preview_mount := preview.get_slot()
+	var inspector_mount := inspector.get_slot()
+	_section_mounts[index] = preview_mount
+	_switch_preview(index, data["sample"])
+	for control_data in data["controls"]:
+		_add_inspector_control(index, inspector_mount, control_data)
 
 
-# ------------------------------------------------------------
-# TextInput
-# ------------------------------------------------------------
-
-func _demo_text_input() -> void:
-	var content := _section(
-		"TextInput",
-		"Texto, senha, números inteiros, decimais, limites min/max e validação."
-	)
-
-	var row := _row(content)
-
-	var input := _add(row, UIBuiltinIds.TEXT_INPUT, {
-		UIKeys.PROP_PLACEHOLDER: "Digite e pressione Enter...",
-		UIKeys.PROP_CLEAR_BUTTON: true,
-		UIKeys.PROP_STYLE: "gallery:text-input"
-	})
-
-	if input != null:
-		input.on_event(UIKeys.EVENT_TEXT_SUBMITTED, func(event: Dictionary) -> void:
-			var arguments: Array = event.get("arguments", [])
-			if not arguments.is_empty():
-				_set_status("TextInput: %s" % str(arguments[0]))
-		)
-
-	_add(row, UIBuiltinIds.TEXT_INPUT, {
-		UIKeys.PROP_PLACEHOLDER: "Senha",
-		UIKeys.PROP_SECRET: true,
-		UIKeys.PROP_STYLE: "gallery:text-input"
-	})
-
-	var number_row := _row(content)
-
-	var integer_field := _add(number_row, UIBuiltinIds.TEXT_INPUT, {
-		UIKeys.PROP_PLACEHOLDER: "Inteiro de 1 a 99",
-		UIKeys.PROP_VALIDATION: "integer",
-		UIKeys.PROP_ALLOW_NEGATIVE: false,
-		UIKeys.PROP_ALLOW_EMPTY: false,
-		UIKeys.PROP_MIN: 1,
-		UIKeys.PROP_MAX: 99,
-		UIKeys.PROP_STYLE: "gallery:text-input"
-	})
-
-	var decimal_field := _add(number_row, UIBuiltinIds.TEXT_INPUT, {
-		UIKeys.PROP_PLACEHOLDER: "Decimal de 0 a 100",
-		UIKeys.PROP_VALIDATION: "decimal",
-		UIKeys.PROP_DECIMAL_SEPARATOR: "both",
-		UIKeys.PROP_ALLOW_NEGATIVE: false,
-		UIKeys.PROP_ALLOW_EMPTY: false,
-		UIKeys.PROP_MIN: 0.0,
-		UIKeys.PROP_MAX: 100.0,
-		UIKeys.PROP_STYLE: "gallery:text-input"
-	})
-
-	for field in [integer_field, decimal_field]:
-		if field == null:
-			continue
-		
-		field.on_event(UIKeys.EVENT_TEXT_CHANGED,
-			Callable(self, "_on_numeric_text_changed").bind(field.content_root))
-
-		field.on_event(UIKeys.EVENT_VALUE_SUBMITTED, func(event: Dictionary) -> void:
-			var arguments: Array = event.get("arguments", [])
-			if not arguments.is_empty():
-				_set_status("TextInput: valor válido = %s" % str(arguments[0]))
-		)
-
-		field.on_event(UIKeys.EVENT_VALIDATION_FAILED, func(event: Dictionary) -> void:
-			var arguments: Array = event.get("arguments", [])
-			var value := str(arguments[0]) if not arguments.is_empty() else ""
-			_set_status("TextInput: valor inválido ou fora dos limites: '%s'." % value)
-		)
-
-	_add(content, UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Teste enviar 0, 100 ou 12.5 no campo inteiro, e 120 no decimal.",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-
-func _on_numeric_text_changed(_event: Dictionary, field: UIComponentTextInput) -> void:
-	if not field.is_value_valid():
-		_set_status("TextInput: valor incompleto.")
+func _switch_preview(index: int, id: String) -> void:
+	var mount := _section_mounts.get(index) as Control
+	if mount == null:
 		return
-	_set_status("TextInput: valor atual = %s" % str(field.get_value()))
-# ------------------------------------------------------------
-# Modal
-# ------------------------------------------------------------
+	var prior := _samples.get(index) as UIComponentInstance
+	if prior != null and is_instance_valid(prior.root):
+		prior.clear_callbacks()
+		mount.remove_child(prior.root)
+		prior.root.queue_free()
+		_instances.erase(prior)
+	var instance := _spawn(id)
+	if instance == null:
+		return
+	mount.add_child(instance.root)
+	_samples[index] = instance
+	if DEMOS[index]["key"] == "modal":
+		var launcher := _named(instance, "target")
+		if launcher != null:
+			launcher.on_event(&"pressed", Callable(self, "_open_demo_modal"))
+	if DEMOS[index]["key"] == "drag-container":
+		var draggable := _named(instance, "target")
+		if draggable != null:
+			draggable.update({"payload": {"id": "gallery:drag", "quantity": 1}})
+	if DEMOS[index]["key"] == "context-menu":
+		var launcher := _named(instance, "launcher")
+		var context := _named(instance, "target")
+		if launcher != null and context != null:
+			launcher.on_event(&"pressed", Callable(self, "_open_context_menu").bind(launcher, context))
+	if DEMOS[index]["key"] == "shader-overlay":
+		var button := _named(instance, "button")
+		var overlay := _named(instance, "target")
+		if button != null and overlay != null:
+			button.on_event(&"mouse_entered", Callable(self, "_on_shader_hover").bind(overlay, true))
+			button.on_event(&"mouse_exited", Callable(self, "_on_shader_hover").bind(overlay, false))
+	_bind_feedback(index, instance)
 
-func _demo_modal() -> void:
-	var content := _section(
-		"Modal",
-		"Janela flutuante, backdrop, fechamento e arraste pelo cabeçalho."
-	)
 
-	var row := _row(content)
-
-	var button := _add(row, UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Abrir modal"
-	})
-
-	if button != null:
-		button.on_event(UIKeys.EVENT_PRESSED, func(_event: Dictionary) -> void:
-			_open_modal()
-		)
-
-
-func _open_modal() -> void:
+func _open_demo_modal(_event: Dictionary = {}) -> void:
 	if _modal_wrapper != null and is_instance_valid(_modal_wrapper):
 		return
-
-	_modal_instance = _components.instantiate_component(UIBuiltinIds.MODAL, {
-		UIKeys.PROP_TITLE: "Modal de demonstração",
-		UIKeys.PROP_DRAGGABLE: true,
-		UIKeys.PROP_CLOSEABLE: true
-	})
-
-	if _modal_instance == null:
-		push_error("Gallery modal: %s" % str(_components.errors))
+	_modal_dialog = _spawn("gallery:modal-window", _modal_options)
+	if _modal_dialog == null:
 		return
-
-	_instances.append(_modal_instance)
-
-	var description := _add(_modal_instance.get_slot(), UIBuiltinIds.LABEL, {
-		UIKeys.PROP_TEXT: "Arraste pelo título e feche usando o botão X.",
-		UIKeys.PROP_STYLE: "gallery:subtitle"
-	})
-
-	if description != null:
-		_modal_children.append(description)
-
-	var close_button := _add(_modal_instance.get_slot(), UIBuiltinIds.BUTTON, {
-		UIKeys.PROP_LABEL: "Fechar"
-	})
-
-	if close_button != null:
-		_modal_children.append(close_button)
-
-		close_button.on_event(UIKeys.EVENT_PRESSED, func(_event: Dictionary) -> void:
-			_close_modal()
-		)
-
-	_modal_instance.on_event(UIKeys.EVENT_CLOSE_REQUESTED, func(_event: Dictionary) -> void:
-		_close_modal()
-	)
-
-	_modal_wrapper = _host.mount_component(
-		_modal_instance.root,
-		"modal",
-		true,
-		null,
-		Control.MOUSE_FILTER_STOP
-	)
-
+	_modal_dialog.on_event(&"close_requested", Callable(self, "_close_demo_modal"))
+	_modal_dialog.on_event(&"cancel", Callable(self, "_close_demo_modal"))
+	_modal_wrapper = _host.mount_component(_modal_dialog.root, "modal", true, null, Control.MOUSE_FILTER_STOP)
 	if _modal_wrapper == null:
-		push_error("Gallery modal mount: %s" % str(_host.errors))
-		_close_modal()
-		_set_status("Falha ao abrir modal.")
+		push_error("Gallery modal: falha ao montar janela na camada modal.")
+		_close_demo_modal()
 		return
+	var backdrop := _modal_wrapper.get_node_or_null("Backdrop") as Control
+	if backdrop != null:
+		backdrop.gui_input.connect(_on_modal_backdrop_input)
+	_sync_modal_toggle(true)
+	_set_status("Modal aberto na camada de modais.")
 
-	_set_status("Modal aberto.")
+
+func _on_modal_backdrop_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_demo_modal()
 
 
-func _close_modal() -> void:
-	if _modal_instance == null and _modal_wrapper == null:
-		return
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _modal_dialog != null and event.is_action_pressed("ui_cancel"):
+		_close_demo_modal()
+		get_viewport().set_input_as_handled()
 
-	var modal_root: Control = null
 
-	if _modal_instance != null:
-		modal_root = _modal_instance.root
-
-	for instance in _modal_children:
-		if instance != null:
-			instance.clear_callbacks()
-			_instances.erase(instance)
-
-	_modal_children.clear()
-
-	if _modal_instance != null:
-		_modal_instance.clear_callbacks()
-		_instances.erase(_modal_instance)
-		_modal_instance = null
-
-	if _modal_wrapper != null and is_instance_valid(_modal_wrapper):
-		_modal_wrapper.queue_free()
-	elif modal_root != null and is_instance_valid(modal_root):
-		modal_root.queue_free()
-
+func _close_demo_modal(_event: Dictionary = {}) -> void:
+	if _modal_dialog != null:
+		_modal_dialog.clear_callbacks()
+		_instances.erase(_modal_dialog)
+		if _modal_wrapper != null and is_instance_valid(_modal_wrapper):
+			_modal_wrapper.queue_free()
+		elif is_instance_valid(_modal_dialog.root):
+			_modal_dialog.root.queue_free()
+	_modal_dialog = null
 	_modal_wrapper = null
+	_sync_modal_toggle(false)
 	_set_status("Modal fechado.")
 
 
-# ------------------------------------------------------------
-# Lifecycle
-# ------------------------------------------------------------
+func _sync_modal_toggle(opened: bool) -> void:
+	if _modal_open_inspector == null or not is_instance_valid(_modal_open_inspector.root):
+		return
+	_modal_syncing = true
+	_modal_open_inspector.update({"checked": opened})
+	_modal_syncing = false
+
+
+func _open_context_menu(_event: Dictionary, launcher: UIComponentInstance, context: UIComponentInstance) -> void:
+	if launcher == null or context == null or not is_instance_valid(context.root):
+		return
+	if context.content_root is UIComponentContextMenu:
+		(context.content_root as UIComponentContextMenu).open_anchored(launcher.content_root)
+
+
+func _on_shader_hover(_event: Dictionary, overlay: UIComponentInstance, entered: bool) -> void:
+	if overlay == null or not is_instance_valid(overlay.root):
+		return
+	overlay.update({"activation": 1.0 if entered else 0.12})
+
+
+func _bind_feedback(index: int, sample: UIComponentInstance) -> void:
+	var target := _named(sample, "target")
+	if target == null:
+		return
+	var def := _components.get_definition(target.component_id)
+	if def == null:
+		return
+	for _name in ["pressed", "toggled", "value_changed", "item_selected", "text_submitted", "activated", "item_dropped"]:
+		if def.events.has(StringName(_name)):
+			target.on_event(StringName(_name), Callable(self, "_on_sample_event").bind(index, _name))
+
+
+func _on_sample_event(event: Dictionary, index: int, _name: String) -> void:
+	var args: Array = event.get("arguments", [])
+	var value := ": " + str(args[0]) if not args.is_empty() else ""
+	_set_status("%s · %s%s" % [DEMOS[index]["title"], _name, value])
+
+
+func _add_inspector_control(index: int, parent: Control, control_data: Dictionary) -> void:
+	var kind: String = control_data["kind"]
+	var props: Dictionary = {"label": control_data["label"]}
+	var template := ""
+	match kind:
+		"range":
+			template = "gallery:range-control"
+			props.merge({"min": float(control_data["min"]), "max": float(control_data["max"]), "step": float(control_data["step"]), "value": float(control_data["value"]), "readout": _display_value(control_data["value"])})
+		"toggle":
+			template = "gallery:toggle-control"
+			props["checked"] = bool(control_data["value"])
+		"choice":
+			template = "gallery:choice-control"
+			props["options"] = control_data["options"]
+			props["selected"] = control_data["options"].find(control_data["value"])
+		"text":
+			template = "gallery:text-control"
+			props["value"] = str(control_data["value"])
+		_:
+			return
+	var instance := _spawn(template, props)
+	if instance == null:
+		return
+	parent.add_child(instance.root)
+	if DEMOS[index]["key"] == "modal" and str(control_data["prop"]) == "open":
+		_modal_open_inspector = instance
+	instance.on_event(&"changed", Callable(self, "_on_inspector_change").bind(index, control_data, instance))
+
+
+func _on_inspector_change(event: Dictionary, index: int, config: Dictionary, inspector: UIComponentInstance) -> void:
+	var args: Array = event.get("arguments", [])
+	if args.is_empty():
+		return
+	var raw: Variant = args[0]
+	var value: Variant = raw
+	match String(config["kind"]):
+		"range":
+			value = float(raw)
+			if is_equal_approx(float(config["step"]), roundf(float(config["step"]))) and is_equal_approx(float(config["min"]), roundf(float(config["min"]))):
+				value = int(roundf(value))
+			var readout := _named(inspector, "readout")
+			if readout != null:
+				readout.update({"text": _display_value(value)})
+		"choice":
+			var options: Array = config["options"]
+			var selected := int(raw)
+			if selected < 0 or selected >= options.size():
+				return
+			value = options[selected]
+			match String(config.get("convert", "")):
+				"color": value = Color.from_string(str(value), Color.WHITE)
+				"variant":
+					var variants: Dictionary = DEMOS[index].get("variants", {})
+					var id := str(variants.get(str(value), ""))
+					if not id.is_empty():
+						_switch_preview(index, id)
+						_set_status("%s · %s" % [DEMOS[index]["title"], str(value)])
+					return
+		"toggle": value = bool(raw)
+		"text": value = str(raw)
+	if DEMOS[index]["key"] == "modal":
+		if _modal_syncing:
+			return
+		var setting_name := String(config["prop"])
+		if setting_name == "open":
+			if value:
+				_open_demo_modal()
+			else:
+				_close_demo_modal()
+			return
+		_modal_options[setting_name] = value
+		if _modal_dialog != null and is_instance_valid(_modal_dialog.root):
+			_modal_dialog.update({setting_name: value})
+		_set_status("Modal · %s = %s" % [setting_name, _display_value(value)])
+		return
+	var sample := _samples.get(index) as UIComponentInstance
+	var target := _named(sample, str(config.get("target", "target")))
+	if target == null or not is_instance_valid(target.root):
+		return
+	var property_name: String = config["prop"]
+	_components.errors.clear()
+	if not target.update({property_name: value}):
+		_set_status("Falha em %s.%s: %s" % [target.component_id, property_name, str(_components.errors)])
+		return
+	_set_status("%s · %s = %s" % [DEMOS[index]["title"], property_name, _display_value(value)])
+
+
+func _display_value(value: Variant) -> String:
+	if value is float:
+		return "%.2f" % float(value)
+	if value is Color:
+		return (value as Color).to_html(true)
+	return str(value)
+
 
 func _exit_tree() -> void:
 	for instance in _instances:
 		if instance != null:
 			instance.clear_callbacks()
-
 	_instances.clear()
-	_modal_children.clear()
 
 
-# ------------------------------------------------------------
-# Assets
-# ------------------------------------------------------------
-
-func _create_demo_assets() -> bool:
-	var directory := ProjectSettings.globalize_path(ASSET_DIRECTORY)
-	if DirAccess.make_dir_recursive_absolute(directory) != OK:
-		push_error("Cannot create gallery asset directory.")
-		return false
-	
-	# Sprite sheet with 4 frames
-	var sheet := Image.create_empty(128, 32, false, Image.FORMAT_RGBA8)
-	sheet.fill(Color.TRANSPARENT)
-	var frame_colors := [
-		Color("#77C8FF"),
-		Color("#A38AFF"),
-		Color("#FFD178"),
-		Color("#77E3AD")
-	]
-	for index in range(4):
-		sheet.fill_rect(Rect2i(index * 32 + 4, 4, 24, 24), frame_colors[index])
-	
-	# 9-slice texture.
-	var frame := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-	frame.fill(Color("#162236"))
-	var border := Color("#668BAF")
-	frame.fill_rect(Rect2i(0, 0, 64, 8), border)
-	frame.fill_rect(Rect2i(0, 56, 64, 8), border)
-	frame.fill_rect(Rect2i(0, 0, 8, 64), border)
-	frame.fill_rect(Rect2i(56, 0, 8, 64), border)
-	
-	# Icon.
-	var icon := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
-	icon.fill(Color.TRANSPARENT)
-	icon.fill_rect(Rect2i(4, 4, 24, 24), Color("#88C9F0"))
-	icon.fill_rect(Rect2i(10, 10, 12, 12), Color("#1A304A"))
-	var images := {
-		"sprite_sheet.png": sheet,
-		"frame.png": frame,
-		"icon.png": icon
-	}
-
-	for filename in images:
-		var path := ASSET_DIRECTORY.path_join(filename)
-		var result: Error = images[filename].save_png(path)
-		if result != OK:
-			push_error("Cannot save gallery asset '%s'." % path)
-			return false
-	
-	return true
-
-
-# ------------------------------------------------------------
-# Additional premades
-# ------------------------------------------------------------
-
-func _demo_slider() -> void:
-	var content := _section("Slider", "Controle nativo de valores com step e eventos.")
-	var slider := _add(content, UIBuiltinIds.SLIDER, {
-		UIKeys.PROP_MIN: 0.0, UIKeys.PROP_MAX: 100.0,
-		UIKeys.PROP_VALUE: 35.0, UIKeys.PROP_STEP: 5.0
-	})
-	if slider != null:
-		slider.on_event(UIKeys.EVENT_VALUE_CHANGED, func(event: Dictionary) -> void:
-			_set_status("Slider: %s" % str(event["arguments"][0]))
-		)
-
-
-func _demo_progress_bar() -> void:
-	var content := _section("ProgressBar", "Valor atual e porcentagem.")
-	_add(content, UIBuiltinIds.PROGRESS_BAR, {
-		UIKeys.PROP_MIN: 0.0, UIKeys.PROP_MAX: 100.0,
-		UIKeys.PROP_VALUE: 67.0
-	})
-
-
-func _demo_toggle() -> void:
-	var content := _section("Toggle", "Interruptor booleano com sinal toggled.")
-	var toggle := _add(content, UIBuiltinIds.TOGGLE, {
-		UIKeys.PROP_LABEL: "Habilitar áudio", UIKeys.PROP_CHECKED: true
-	})
-	if toggle != null:
-		toggle.on_event(UIKeys.EVENT_TOGGLED, func(event: Dictionary) -> void:
-			_set_status("Toggle: %s" % str(event["arguments"][0]))
-		)
-
-
-func _demo_separator() -> void:
-	var content := _section("Separator", "Divisor horizontal com cor e espessura configuráveis.")
-	_add(content, UIBuiltinIds.SEPARATOR, {
-		UIKeys.PROP_THICKNESS: 2.0,
-		UIKeys.PROP_COLOR: Color("#79E6A3")
-	})
-
-
-func _demo_radio_button() -> void:
-	var content := _section("RadioButton", "Seleção exclusiva entre irmãos do mesmo grupo.")
-	var row := _row(content)
-	for index in range(3):
-		var radio := _add(row, UIBuiltinIds.RADIO_BUTTON, {
-			UIKeys.PROP_LABEL: "Opção %d" % (index + 1),
-			UIKeys.PROP_GROUP: "gallery-options",
-			UIKeys.PROP_CHECKED: index == 0
-		})
-		if radio != null:
-			radio.on_event(UIKeys.EVENT_TOGGLED, func(event: Dictionary) -> void:
-				_set_status("RadioButton: %s" % str(event["arguments"][0]))
-			)
-
-
-func _demo_tabs() -> void:
-	var content := _section("Tabs", "Cada filho Control representa uma aba.")
-	var tabs := _add(content, UIBuiltinIds.TABS, {
-		UIKeys.PROP_TABS: ["Geral", "Avançado"],
-		UIKeys.PROP_SELECTED_TAB: 0
-	})
-	if tabs == null:
-		return
-	for title in ["Geral", "Avançado"]:
-		var panel := _add(tabs.get_slot(), UIBuiltinIds.DIV, {})
-		if panel != null:
-			panel.root.name = title
-			_add(panel.get_slot(), UIBuiltinIds.LABEL, {UIKeys.PROP_TEXT: "Conteúdo: " + title})
-	tabs.on_event(UIKeys.EVENT_TAB_CHANGED, func(event: Dictionary) -> void:
-		_set_status("Tabs: aba %d" % event["arguments"][0])
-	)
-
-
-func _demo_tooltip() -> void:
-	var content := _section("Tooltip", "Texto nativo exibido ao passar o cursor pelo conteúdo.")
-	var tooltip := _add(content, UIBuiltinIds.TOOLTIP, {
-		UIKeys.PROP_TEXT: "Tooltip fornecido pelo LuaModdingFramework."
-	})
-	if tooltip != null:
-		_add(tooltip.get_slot(), UIBuiltinIds.BUTTON, {
-			UIKeys.PROP_LABEL: "Passe o cursor aqui"
-		})
-
-
-func _demo_list() -> void:
-	var content := _section("List", "Seleção simples com ItemList nativo.")
-	var instance := _add(content, UIBuiltinIds.LIST, {"options": ["Espada", "Escudo", "Poção"], "selected": 1})
-	if instance != null:
-		instance.root.custom_minimum_size = Vector2(200, 96)
-		instance.on_event(&"item_selected", func(event: Dictionary) -> void:
-			_set_status("List: item %s" % str(event.get("arguments", [])))
-		)
-
-
-func _demo_drag_container() -> void:
-	var content := _section("DragContainer", "Arraste o primeiro painel para o segundo.")
-	var row := _row(content)
-	var source := _add(row, UIBuiltinIds.DRAG_CONTAINER, {"payload": {"id": "demo-payload"}, "can_receive": false})
-	var target := _add(row, UIBuiltinIds.DRAG_CONTAINER, {"can_drag": false})
-	if source == null or target == null:
-		return
-	for instance in [source, target]:
-		instance.root.custom_minimum_size = Vector2(140, 65)
-	_add(source.get_slot(), UIBuiltinIds.LABEL, {"text": "Arraste daqui"})
-	_add(target.get_slot(), UIBuiltinIds.LABEL, {"text": "Solte aqui"})
-	target.on_event(&"item_dropped", func(event: Dictionary) -> void:
-		_set_status("DragContainer: %s" % str(event.get("arguments", [])))
-	)
-
-
-func _demo_context_menu() -> void:
-	var content := _section("ContextMenu", "Clique no botão para abrir abaixo ou clique com botão direito para abrir no cursor.")
-	var trigger := _add(content, UIBuiltinIds.BUTTON, {"label": "Abrir menu ancorado"})
-	var instance := _add(_host.overlay_root, UIBuiltinIds.CONTEXT_MENU, {"options": ["Editar", "Duplicar", "Excluir"], "close_on_select": true})
-	if instance == null or trigger == null:
-		return
-	var menu := instance.content_root as UIComponentContextMenu
-	trigger.on_event(&"pressed", func(_event: Dictionary) -> void:
-		menu.open_anchored(trigger.root, "bottom", "start", Vector2(0, 8), true)
-	)
-	trigger.root.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			menu.open_at_mouse()
-	)
-	instance.on_event(&"item_selected", func(event: Dictionary) -> void:
-		_set_status("ContextMenu: %s" % str(event.get("arguments", [])))
-	)
-
-
-func _demo_color_picker() -> void:
-	var content := _section("ColorPicker", "Seletor de cores com popup nativo.")
-	var instance := _add(content, UIBuiltinIds.COLOR_PICKER, {"color": Color("#E6A759")})
-	if instance != null:
-		instance.on_event(&"color_changed", func(event: Dictionary) -> void:
-			_set_status("ColorPicker: %s" % str(event.get("arguments", [])))
-		)
-
-
-func _demo_spin_box() -> void:
-	var content := _section("SpinBox", "Entrada numérica com intervalo e incremento.")
-	var instance := _add(content, UIBuiltinIds.SPIN_BOX, {"min": 0.0, "max": 100.0, "step": 5.0, "value": 25.0, "suffix": "%"})
-	if instance != null:
-		instance.on_event(UIKeys.EVENT_VALUE_CHANGED, func(event: Dictionary) -> void:
-			_set_status("SpinBox: %s" % str(event.get("arguments", [])))
-		)
-
-
-func _demo_tree() -> void:
-	var content := _section("Tree", "Árvore hierárquica construída a partir de dados.")
-	var instance := _add(content, UIBuiltinIds.TREE, {"items": [
-		{"id": "gear", "label": "Equipamentos", "children": ["Espada", "Escudo"]},
-		{"id": "items", "label": "Consumíveis", "children": ["Poção", "Elixir"]}
-	]})
-	if instance != null:
-		instance.root.custom_minimum_size = Vector2(220, 130)
-
-
-# ------------------------------------------------------------
-# TextArea, RichText, Accordion, SplitContainer, TextureButton, FileDialog
-# ------------------------------------------------------------
-
-func _demo_text_area() -> void:
-	var content := _section("TextArea", "Texto multilinha, quebra de linha e edição.")
-	var instance := _add(content, UIBuiltinIds.TEXT_AREA, {
-		"text": "Escreva suas notas aqui...\nUma linha por vez.",
-		"placeholder": "Digite um texto", "wrap": true
-	})
-	if instance != null:
-		instance.on_event(&"text_changed", func(_event: Dictionary) -> void:
-			_set_status("TextArea: texto modificado.")
-		)
-
-
-func _demo_rich_text() -> void:
-	var content := _section("RichText", "Texto com BBCode, cores e links clicáveis.")
-	var instance := _add(content, UIBuiltinIds.RICH_TEXT, {
-		"text": "[b]Título em negrito[/b]  [color=#79E6A3]Cor[/color]\n[url=https://godotengine.org]Godot Engine[/url]",
-		"bbcode": true, "fit_content": true
-	})
-	if instance != null:
-		instance.on_event(&"meta_clicked", func(event: Dictionary) -> void:
-			_set_status("RichText: link %s" % str(event.get("arguments", [])))
-		)
-
-
-func _demo_accordion() -> void:
-	var content := _section("Accordion", "Clique no título para expandir ou recolher seu conteúdo.")
-	var instance := _add(content, UIBuiltinIds.ACCORDION, {
-		"title": "Detalhes da seção", "expanded": true
-	})
-	if instance == null:
-		return
-	_add(instance.get_slot(), UIBuiltinIds.LABEL, {"text": "Conteúdo dentro do slot default."})
-	_add(instance.get_slot(), UIBuiltinIds.BUTTON, {"label": "Botão dentro do accordion"})
-	instance.on_event(&"toggled", func(event: Dictionary) -> void:
-		_set_status("Accordion: expanded = %s" % str(event.get("arguments", [])))
-	)
-
-
-func _demo_split_container() -> void:
-	var content := _section("SplitContainer", "Arraste o divisor para redimensionar os dois painéis.")
-	var instance := _add(content, UIBuiltinIds.SPLIT_CONTAINER, {"split_offset": 0})
-	if instance == null:
-		return
-	instance.root.custom_minimum_size = Vector2(260, 130)
-	_add(instance.get_slot("first"), UIBuiltinIds.DIV, {"style": "gallery:card"})
-	_add(instance.get_slot("second"), UIBuiltinIds.DIV, {"style": "gallery:card"})
-	instance.on_event(&"dragged", func(event: Dictionary) -> void:
-		_set_status("SplitContainer: %s" % str(event.get("arguments", [])))
-	)
-
-
-func _demo_texture_button() -> void:
-	var content := _section("TextureButton", "Botão com texturas de estados resolvidas pelo registry de assets.")
-	var instance := _add(content, UIBuiltinIds.TEXTURE_BUTTON, {
-		"texture": "gallery:ui/icon.png", "texture_hover": "gallery:ui/icon.png"
-	})
-	if instance != null:
-		instance.root.custom_minimum_size = Vector2(64, 64)
-		instance.on_event(&"pressed", func(_event: Dictionary) -> void:
-			_set_status("TextureButton: pressionado.")
-		)
-
-
-func _demo_file_dialog() -> void:
-	var content := _section("FileDialog", "Seleciona um arquivo de user:// por padrão.")
-	var instance := _add(content, UIBuiltinIds.FILE_DIALOG, {
-		"label": "Selecionar arquivo", "title": "Arquivo do usuário",
-		"access": "user_data", "file_mode": "open_file"
-	})
-	if instance != null:
-		instance.on_event(&"file_selected", func(event: Dictionary) -> void:
-			_set_status("FileDialog: %s" % str(event.get("arguments", [])))
-		)
+func _set_status(value: String) -> void:
+	if _status != null and is_instance_valid(_status.root):
+		_status.update({"text": value})

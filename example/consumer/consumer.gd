@@ -1,19 +1,20 @@
 extends Control
 
 const STORE_SCRIPT := preload("res://example/consumer/consumer_store.gd")
-const CATALOG_SCRIPT := preload("res://example/consumer/consumer_catalog.gd")
 
-@onready var _ui_root: UIRootHost = $UIRoot
-@onready var _screen_mount: Control = $ScreenMount
-@onready var _modal_backdrop: ColorRect = $ModalBackdrop
-@onready var _modal_mount: CenterContainer = $ModalMount
-@onready var _hud_mount: Control = $HudMount
-@onready var _loading_layer: ColorRect = $LoadingLayer
-@onready var _loading_mount: CenterContainer = $LoadingLayer/LoadingMount
+@onready var _host: LuaModderHost = $LuaModderHost
+@onready var _game_mods: GameMods = $GameMods
+@onready var _ui_root: UIRootHost = _host.ui_root
+
+var _screen_mount: Control
+var _modal_backdrop: ColorRect
+var _modal_mount: CenterContainer
+var _hud_mount: Control
+var _loading_layer: ColorRect
+var _loading_mount: CenterContainer
 @onready var _world_view: SubViewportContainer = $WorldViewportContainer
 @onready var _world: Node3D = $WorldViewportContainer/WorldViewport/World
 
-var _catalog: ConsumerCatalog
 var _store: ConsumerStore
 var _runtime: RuntimeManager
 var _instances: Array[UIComponentInstance] = []
@@ -46,15 +47,50 @@ var _pending_delete := -1
 
 
 func _ready() -> void:
-	set_meta(UIRootHost.ROOT_META, weakref(_ui_root))
-	_catalog = CATALOG_SCRIPT.new()
+	_create_game_mounts()
 	_store = STORE_SCRIPT.new()
 	_store.changed.connect(_on_store_changed)
-	if not _catalog.initialize():
-		_show_fatal("Falha na inicialização do consumidor:\n" + "\n".join(PackedStringArray(_catalog.errors)))
+	if not _game_mods.initialize(_host):
+		_show_fatal("Falha na inicialização do consumidor:\n" + "\n".join(PackedStringArray(_game_mods.errors)))
 		return
 	_store.options = ConsumerStore.DEFAULT_OPTIONS.duplicate(true)
 	_show_menu()
+
+
+func _create_game_mounts() -> void:
+	# UIRootHost owns CanvasLayers. The consumer only adds controls for its game UI.
+	_screen_mount = _ui_root.screen_root
+	_hud_mount = Control.new()
+	_hud_mount.name = "GameHUD"
+	_hud_mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.overlay_root.add_child(_hud_mount)
+	_hud_mount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hud_mount.visible = false
+
+	_modal_backdrop = ColorRect.new()
+	_modal_backdrop.name = "GameModalBackdrop"
+	_modal_backdrop.color = Color("#090F19DE")
+	_modal_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui_root.modal_root.add_child(_modal_backdrop)
+	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_backdrop.hide()
+
+	_modal_mount = CenterContainer.new()
+	_modal_mount.name = "GameModal"
+	_ui_root.modal_root.add_child(_modal_mount)
+	_modal_mount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_mount.hide()
+
+	_loading_layer = ColorRect.new()
+	_loading_layer.name = "GameLoading"
+	_loading_layer.color = Color("#0A0F19")
+	_loading_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui_root.modal_root.add_child(_loading_layer)
+	_loading_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading_layer.hide()
+	_loading_mount = CenterContainer.new()
+	_loading_layer.add_child(_loading_mount)
+	_loading_mount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _process(delta: float) -> void:
@@ -94,9 +130,9 @@ func _show_fatal(message: String) -> void:
 
 
 func _instantiate(id: String, properties: Dictionary = {}) -> UIComponentInstance:
-	var instance := _catalog.components.instantiate_component(id, properties, true)
+	var instance := _game_mods.components.instantiate_component(id, properties, true)
 	if instance == null:
-		push_error("Consumer UI '%s': %s" % [id, str(_catalog.components.errors)])
+		push_error("Consumer UI '%s': %s" % [id, str(_game_mods.components.errors)])
 		return null
 	_instances.append(instance)
 	return instance
@@ -149,7 +185,7 @@ func _show_menu() -> void:
 	_screen_mount.visible = true
 	_close_dialog()
 	_screen_name = "menu"
-	var page := _mount_screen("core:main-menu", {"version": "v%s" % ConsumerCatalog.GAME_VERSION})
+	var page := _mount_screen("core:main-menu", {"version": "v%s" % _game_mods.game_version})
 	var image := _named(page, "logo")
 	if image != null and image.content_root is TextureRect:
 		(image.content_root as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -461,7 +497,7 @@ func _render_mod_rows() -> void:
 	var panel := _dialog_content
 	var list := _slot(panel, "list")
 	_remove_children(list)
-	for manifest in _catalog.installed_mods:
+	for manifest in _game_mods.installed_mods:
 		if manifest.id == "core":
 			continue
 		var selected := _temp_mod_ids.has(manifest.id)
@@ -472,7 +508,7 @@ func _render_mod_rows() -> void:
 		_on(row, "changed", Callable(self, "_on_mod_toggled").bind(manifest.id))
 		_on(row, "inspect", Callable(self, "_inspect_mod").bind(manifest.id))
 	if _inspected_mod.is_empty():
-		for manifest in _catalog.installed_mods:
+		for manifest in _game_mods.installed_mods:
 			if manifest.id != "core":
 				_inspected_mod = manifest.id
 				break
@@ -487,9 +523,9 @@ func _on_mod_toggled(event: Dictionary, mod_id: String) -> void:
 	if enabled:
 		if mod_id not in _temp_mod_ids:
 			_temp_mod_ids.append(mod_id)
-		var resolved := _catalog.mod_manager.resolve(_temp_mod_ids)
+		var resolved := _game_mods.mod_manager.resolve(_temp_mod_ids)
 		if resolved.is_empty():
-			push_warning("Incompatible mod selection: " + str(_catalog.mod_manager.resolution_errors))
+			push_warning("Incompatible mod selection: " + str(_game_mods.mod_manager.resolution_errors))
 			_temp_mod_ids.erase(mod_id)
 		else:
 			_temp_mod_ids.clear()
@@ -502,7 +538,7 @@ func _on_mod_toggled(event: Dictionary, mod_id: String) -> void:
 		while changed:
 			changed = false
 			for current_id in _temp_mod_ids.duplicate():
-				var manifest := _catalog.mod_manager.get_manifest(current_id)
+				var manifest := _game_mods.mod_manager.get_manifest(current_id)
 				if manifest == null:
 					continue
 				for dependency in manifest.dependencies:
@@ -520,7 +556,7 @@ func _inspect_mod(_event: Dictionary, mod_id: String) -> void:
 
 func _show_mod_details() -> void:
 	var label := _named(_dialog_content, "details")
-	var manifest := _catalog.mod_manager.get_manifest(_inspected_mod)
+	var manifest := _game_mods.mod_manager.get_manifest(_inspected_mod)
 	if label == null or manifest == null:
 		return
 	var dependencies: Array[String] = []
@@ -547,9 +583,9 @@ func _commit_mod_selection() -> void:
 
 #region Settings Stage: owner attribution and reactive draft values
 func _open_mod_settings() -> void:
-	_settings_registry = _catalog.settings_for(_draft_mod_ids)
+	_settings_registry = _game_mods.settings_for(_draft_mod_ids)
 	if _settings_registry == null:
-		push_error("Cannot load Settings Stage: " + str(_catalog.errors))
+		push_error("Cannot load Settings Stage: " + str(_game_mods.errors))
 		return
 	_settings_draft.clear()
 	for setting in _settings_registry.get_all_settings():
@@ -573,7 +609,7 @@ func _render_mod_owner_list() -> void:
 	var ids: Array[String] = ["core"]
 	ids.append_array(_draft_mod_ids)
 	for id in ids:
-		var manifest := _catalog.mod_manager.get_manifest(id)
+		var manifest := _game_mods.mod_manager.get_manifest(id)
 		if manifest == null:
 			continue
 		var prefix := "◆ " if id == _selected_owner else "◇ "
@@ -591,7 +627,7 @@ func _render_owner_settings() -> void:
 	if _settings_registry == null:
 		return
 	var title := _named(_dialog_content, "owner_name")
-	var manifest := _catalog.mod_manager.get_manifest(_selected_owner)
+	var manifest := _game_mods.mod_manager.get_manifest(_selected_owner)
 	if title != null and manifest != null:
 		title.update({"text": manifest.display_name})
 	var container := _slot(_dialog_content, "settings")
@@ -665,9 +701,9 @@ func _commit_mod_settings() -> void:
 #region Runtime lifecycle, save files and placeholder 3D scene
 func _start_loading_saved_game() -> void:
 	var selected := _draft_mod_ids.duplicate()
-	_settings_registry = _catalog.settings_for(selected)
+	_settings_registry = _game_mods.settings_for(selected)
 	if _settings_registry == null:
-		push_error("Settings Stage failed while loading a save: " + str(_catalog.errors))
+		push_error("Settings Stage failed while loading a save: " + str(_game_mods.errors))
 		return
 	_active_mod_ids = selected
 	_active_settings.clear()
@@ -720,23 +756,16 @@ func _start_runtime() -> void:
 		loading.root.custom_minimum_size = Vector2(480, 240)
 	await get_tree().process_frame
 
-	if _runtime != null:
-		_runtime.close()
-	_runtime = RuntimeManager.new()
-	var resolved := _catalog.resolve(_active_mod_ids)
-	if resolved.is_empty() or not _runtime.prepare(resolved):
-		_runtime_failed("Runtime preparation failed: " + str(_runtime.errors) + "\n" + str(_catalog.errors))
-		return
-
 	var saved_mod_ids: Array[String] = []
 	var saved_storage: Dictionary = {}
 	if not _load_payload.is_empty():
 		for mod_id in _load_payload.get("mods", []):
 			saved_mod_ids.append(str(mod_id))
 		saved_storage = _load_payload.get("runtime_storage", {})
-	if not _runtime.activate({}, saved_mod_ids, null, saved_storage):
-		_runtime_failed("Runtime activation failed: " + str(_runtime.errors))
+	if not _game_mods.start_game(_active_settings, saved_mod_ids, saved_storage):
+		_runtime_failed("Session initialization failed: " + str(_game_mods.errors))
 		return
+	_runtime = _host.runtime
 
 	_game_active = true
 	_screen_name = "game"
@@ -755,6 +784,8 @@ func _runtime_failed(reason: String) -> void:
 	_loading_layer.visible = false
 	_loading_game = false
 	push_error(reason)
+	_game_mods.end_game()
+	_runtime = null
 	_show_menu()
 	push_warning("Consumer runtime failed. See the output panel for details.")
 
@@ -775,9 +806,8 @@ func _render_game_hud() -> void:
 
 
 func _end_game() -> void:
-	if _runtime != null:
-		_runtime.close()
-		_runtime = null
+	_game_mods.end_game()
+	_runtime = null
 	_load_payload.clear()
 	_close_dialog()
 	_show_menu()

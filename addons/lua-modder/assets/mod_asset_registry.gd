@@ -6,12 +6,15 @@ const MAX_IMAGE_DIMENSION := 4096
 
 const IMAGE_EXTENSIONS := ["png", "webp", "jpg", "jpeg"]
 const AUDIO_EXTENSIONS := ["ogg", "wav", "mp3"]
+const SHADER_EXTENSIONS := ["gdshader"]
+const MAX_SHADER_BYTES := 256 * 1024
 
 var errors: Array[String] = []
 
 var _roots: Dictionary[String, String] = {}
 var _textures: Dictionary[String, Texture2D] = {}
 var _sounds: Dictionary[String, AudioStream] = {}
+var _shaders: Dictionary[String, Shader] = {}
 
 func configure(mods: Array[ModManifest]) -> void:
 	clear()
@@ -48,6 +51,36 @@ func get_sound(asset_id: String) -> AudioStream:
 	_sounds[asset_id] = stream
 	return stream
 
+
+func get_shader(asset_id: String) -> Shader:
+	errors.clear()
+	if _shaders.has(asset_id):
+		return _shaders[asset_id]
+	var path := _resolve_path(asset_id, SHADER_EXTENSIONS)
+	if path.is_empty():
+		return null
+	var shader: Shader
+	if path.begins_with("res://"):
+		shader = ResourceLoader.load(path) as Shader
+	if shader == null:
+		if not _check_file_size(path, MAX_SHADER_BYTES):
+			return null
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			return null
+		var source := file.get_as_text()
+		file.close()
+		if not source.contains("shader_type canvas_item"):
+			errors.append("Only canvas_item shaders are allowed in UI assets.")
+			return null
+		var generated := Shader.new()
+		generated.code = source
+		shader = generated
+	if shader == null or not shader.code.contains("shader_type canvas_item"):
+		errors.append("Invalid UI shader '%s'." % asset_id)
+		return null
+	_shaders[asset_id] = shader
+	return shader
 
 func _resolve_path(asset_id: String, allowed_extensions: Array) -> String:
 	var separator := asset_id.find(":")
@@ -126,11 +159,13 @@ func _check_file_size(path: String, limit: int) -> bool:
 	file.close()
 	if file_size <= 0 or file_size > limit:
 		errors.append("Asset file exceeds size limits: '%s'." % path)
+		return false
 	return true
 
 
 func clear() -> void:
 	_textures.clear()
 	_sounds.clear()
+	_shaders.clear()
 	_roots.clear()
 	errors.clear()

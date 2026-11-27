@@ -2,7 +2,8 @@
 class_name UIStyleProperties extends RefCounted
 
 const LAYOUT_KEYS := [
-	"padding", "margin", "min_size", "stretch_x", "stretch_y", "stretch_ratio",
+	"padding", "margin", "min_size", "size", "width", "height",
+	"min_width", "min_height", "max_width", "max_height", "stretch_x", "stretch_y", "stretch_ratio",
 	"display", "direction", "alignment", "cross_alignment", "gap", "scale_mode",
 	"pivot_ratio", "pivot_offset", "icon_max_width", "icon_spacing",
 	"justify_self", "align_self", "translate", "opacity", "scale",
@@ -18,7 +19,7 @@ const SOUND_KEYS := ["hover_sound", "pressed_sound", "pressed_disabled_sound", "
 const VISUAL_KEYS := [
 	"background_color", "border_color", "border_width", "border_radius",
 	"drop_shadow_color", "drop_shadow_size", "drop_shadow_offset",
-	"background_image", "background_image_slice", "background_image_tint",
+	"background_image", "background_gradient", "background_image_slice", "background_image_tint",
 	"background_image_stretch", "draw_center", "padding"
 ]
 const VISUAL_LONGHANDS := [
@@ -39,7 +40,7 @@ const CORNERS := ["top_left", "top_right", "bottom_right", "bottom_left"]
 static func is_property(name: String) -> bool:
 	return name in LAYOUT_KEYS or name in COLOR_KEYS or name in SOUND_KEYS \
 		or name in VISUAL_KEYS or name in VISUAL_LONGHANDS \
-		or name == "font_size" or name == "states" or name in TRANSITION_KEYS
+		or name == "font_size" or name == "states" or name == "material" or name in TRANSITION_KEYS
 
 
 static func assign(style: UIStyleDefinition, name: String, value: Variant) -> bool:
@@ -151,7 +152,7 @@ static func is_edge_longhand(name: String) -> bool:
 
 
 static func property_description(name: String) -> String:
-	if name == "states":
+	if name in ["states", "material", "background_gradient"]:
 		return "map"
 	if name in TRANSITION_KEYS:
 		return "string[]" if name == "transition_property" else ("number" if name in ["transition_duration", "transition_delay"] else "string")
@@ -159,7 +160,11 @@ static func property_description(name: String) -> String:
 		return "number" if is_edge_longhand(name) else "number|edges"
 	if name.ends_with("color") or name == "background_image_tint":
 		return "color"
-	if name in ["min_size", "pivot_ratio", "pivot_offset", "translate", "drop_shadow_offset", "scale"]:
+	if name in ["size", "min_size"]:
+		return "vector2|percent"
+	if name in UIStyleDimensions.SINGLE_KEYS:
+		return "number|percent"
+	if name in ["pivot_ratio", "pivot_offset", "translate", "drop_shadow_offset", "scale"]:
 		return "vector2"
 	if name in ["stretch_ratio", "drop_shadow_size", "opacity"]:
 		return "number"
@@ -172,7 +177,7 @@ static func property_description(name: String) -> String:
 
 static func all_property_names() -> Array[String]:
 	var names: Array[String] = []
-	for group in [LAYOUT_KEYS, COLOR_KEYS, SOUND_KEYS, VISUAL_KEYS, VISUAL_LONGHANDS, ["font_size", "states"], TRANSITION_KEYS]:
+	for group in [LAYOUT_KEYS, COLOR_KEYS, SOUND_KEYS, VISUAL_KEYS, VISUAL_LONGHANDS, ["font_size", "states", "material"], TRANSITION_KEYS]:
 		for name in group:
 			if not names.has(name):
 				names.append(name)

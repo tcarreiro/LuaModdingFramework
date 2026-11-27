@@ -1,13 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dry70i3g2kef2"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/file_dialog/ui_component_file_dialog.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b1314fsewxmbv" path="res://addons/lua-modder/ui/premades/file_dialog/ui_component_file_dialog.gd" id="1_script"]
 
-[node name="FileDialog" type="HBoxContainer"]
+[node name="FileDialog" type="HBoxContainer" unique_id=2069827215]
 script = ExtResource("1_script")
 
-[node name="Open" type="Button" parent="."]
+[node name="Open" type="Button" parent="." unique_id=2076593086]
 layout_mode = 2
 text = "Selecionar arquivo"
 
-[node name="Dialog" type="FileDialog" parent="."]
+[node name="Dialog" type="FileDialog" parent="." unique_id=1005480995]
 access = 1

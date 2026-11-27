@@ -13,6 +13,7 @@ const RESOLVED := 2
 var game_version: String
 var builtin_mods_path: String
 var user_mods_path: String
+var create_user_mods_directory: bool = true
 
 var discovery_errors: Array[String] = []
 var resolution_errors: Array[String] = []
@@ -20,10 +21,11 @@ var resolution_errors: Array[String] = []
 var _manifests: Dictionary[String, ModManifest] = {}
 var _duplicated_ids: Dictionary[String, bool] = {}
 
-func _init(current_game_version: String, builtin_path: String = BUILTIN_MODS_PATH, user_path: String = USER_MODS_PATH) -> void:
+func _init(current_game_version: String, builtin_path: String = "", user_path: String = "") -> void:
 	game_version = current_game_version
-	builtin_mods_path = builtin_path
-	user_mods_path = user_path
+	builtin_mods_path = builtin_path if not builtin_path.is_empty() else LuaModderProjectSettings.get_configured_path(LuaModderProjectSettings.MODS_BUILTIN_PATH, BUILTIN_MODS_PATH)
+	user_mods_path = user_path if not user_path.is_empty() else LuaModderProjectSettings.get_configured_path(LuaModderProjectSettings.MODS_USER_PATH, USER_MODS_PATH)
+	create_user_mods_directory = LuaModderProjectSettings.get_bool(LuaModderProjectSettings.MODS_CREATE_USER_DIRECTORY, true)
 
 
 func discover() -> void:
@@ -33,10 +35,23 @@ func discover() -> void:
 	resolution_errors.clear()
 	
 	_scan_root(builtin_mods_path)
-	_scan_root(user_mods_path)
+	if _prepare_user_mods_directory():
+		_scan_root(user_mods_path)
 	
 	if not _manifests.has(CORE_MOD_ID):
-		discovery_errors.append("Required core mod was not found in res://mods")
+		discovery_errors.append("Required core mod was not found in '%s'." % builtin_mods_path)
+
+
+func _prepare_user_mods_directory() -> bool:
+	if DirAccess.dir_exists_absolute(user_mods_path):
+		return true
+	if not create_user_mods_directory:
+		return true
+	var result := DirAccess.make_dir_recursive_absolute(user_mods_path)
+	if result != OK:
+		discovery_errors.append("Cannot create user mods directory '%s' (error %d)." % [user_mods_path, result])
+		return false
+	return true
 
 
 func _scan_root(root_path: String) -> void:
@@ -125,6 +140,7 @@ func _parse_manifest_data(data: Dictionary, path: String, root_path: String) -> 
 	manifest.display_name = String(data.get("display_name", id))
 	manifest.description = String(data.get("description", ""))
 	manifest.author = String(data.get("author", ""))
+	manifest.icon_path = String(data.get("icon_path", ""))
 	manifest.root_path = root_path
 	if not _parse_dependencies(manifest, dependency_values, path):
 		return null

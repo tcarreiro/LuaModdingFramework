@@ -2,12 +2,12 @@
 class_name UIStyleApplier extends RefCounted
 
 
-static func apply(control: Control, style: UIStyleDefinition, errors: Array[String]) -> Control:
+static func apply(control: Control, style: UIStyleDefinition, errors: Array[String], materials: UIMaterialRegistry = null, trusted: bool = false) -> Control:
 	if not _validate_control(control, style.layout, errors):
 		return null
 	_apply_layout(control, style.layout)
 	var visual_target: Control = control
-	var needs_box := not style.styleboxes.is_empty() or UIStyleProperties.has_edges(style.layout, "padding")
+	var needs_box = not style.styleboxes.is_empty() or UIStyleProperties.has_edges(style.layout, "padding") or style.material.get("target", "") == "background"
 	var has_native_box := not native_stylebox_slot(control).is_empty()
 	if needs_box and not has_native_box:
 		var panel := PanelContainer.new()
@@ -22,7 +22,12 @@ static func apply(control: Control, style: UIStyleDefinition, errors: Array[Stri
 		visual_target = panel
 		control.set_meta(&"ui_visual_target", panel)
 	_apply_theme(control, style, visual_target)
+	if not style.material.is_empty():
+		if not _apply_material(control, visual_target, style.material, materials, trusted, errors):
+			return null
 	var styled_root := _wrap_translate(_wrap_margin(visual_target, style.layout), style.layout)
+	if UIStyleDimensions.needs_container(style.layout):
+		styled_root = _wrap_relative_size(styled_root, style.layout)
 	if style.layout.has("justify_self"):
 		styled_root.set_meta(&"ui_justify_self", style.layout["justify_self"])
 	if style.layout.has("align_self"):
@@ -168,7 +173,7 @@ static func _apply_layout(control: Control, layout: Dictionary) -> void:
 			control.add_theme_constant_override(
 				&"h_separation", layout["icon_spacing"]
 			)
-	if layout.has("min_size"):
+	if layout.has("min_size") and layout["min_size"] is Vector2:
 		control.custom_minimum_size = layout["min_size"]
 	if layout.has("stretch_x"):
 		control.size_flags_horizontal = size_flags(layout["stretch_x"])
@@ -231,6 +236,24 @@ static func _apply_flex_layout(control: BoxContainer, layout: Dictionary) -> voi
 	
 	if layout.has("gap"):
 		control.add_theme_constant_override("separation", layout["gap"])
+
+
+static func _wrap_relative_size(control: Control, layout: Dictionary) -> Control:
+	var wrapper := UIRelativeSizeContainer.new()
+	wrapper.name = "%s_Size" % control.name
+	wrapper.configure(layout)
+	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.size_flags_horizontal = control.size_flags_horizontal
+	wrapper.size_flags_vertical = control.size_flags_vertical
+	wrapper.size_flags_stretch_ratio = control.size_flags_stretch_ratio
+	if (layout.has("width") or layout.has("size")) and not layout.has("stretch_x"):
+		wrapper.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if (layout.has("height") or layout.has("size")) and not layout.has("stretch_y"):
+		wrapper.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	control.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	wrapper.add_child(control)
+	return wrapper
 
 
 static func _wrap_translate(control: Control, layout: Dictionary) -> Control:
@@ -317,3 +340,56 @@ static func apply_cross_alignment(parent: UIComponentInstance, child: UIComponen
 	else:
 		if not child._style_layout.has("stretch_y"):
 			child.root.size_flags_vertical = flags
+
+
+static func _apply_material(control: Control, visual_target: Control, descriptor: Dictionary, registry: UIMaterialRegistry, trusted: bool, errors: Array[String]) -> bool:
+	if registry == null:
+		errors.append("UI material requires a UIMaterialRegistry.")
+		return false
+	var id := String(descriptor.get("id", ""))
+	var target := String(descriptor.get("target", "self"))
+	var uniforms: Variant = descriptor.get("uniforms", {})
+	if not uniforms is Dictionary or target not in ["self", "background", "overlay"]:
+		errors.append("Invalid material target or uniforms for '%s'." % id)
+		return false
+	var material := registry.build(id, uniforms, trusted)
+	if material == null:
+		errors.append_array(registry.errors)
+		return false
+	match target:
+		"self":
+			control.material = material
+		"background":
+			visual_target.material = material
+		"overlay":
+			var overlay := ColorRect.new()
+			overlay.name = "UI_MaterialOverlay"
+			overlay.color = Color.WHITE
+			overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			overlay.material = material
+			control.add_child(overlay)
+			overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_sync_overlay_geometry(control, overlay, material, float(descriptor.get("outset", 0.0)))
+			control.resized.connect(Callable(UIStyleApplier, "_sync_overlay_geometry").bind(control, overlay, material, float(descriptor.get("outset", 0.0))))
+	return true
+
+
+static func _sync_overlay_geometry(control: Control, overlay: ColorRect, material: ShaderMaterial, outset: float) -> void:
+	if not is_instance_valid(control) or not is_instance_valid(overlay):
+		return
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.offset_left = -outset
+	overlay.offset_top = -outset
+	overlay.offset_right = outset
+	overlay.offset_bottom = outset
+	var uniform_names: Array[String] = []
+	for info in material.shader.get_shader_uniform_list():
+		uniform_names.append(str(info["name"]))
+	if uniform_names.has("rect_size"):
+		material.set_shader_parameter("rect_size", overlay.size)
+	if uniform_names.has("inset_px"):
+		material.set_shader_parameter("inset_px", outset)
+	if uniform_names.has("corner_radius") and control is BaseButton:
+		var box := control.get_theme_stylebox(&"normal") as StyleBoxFlat
+		if box != null:
+			material.set_shader_parameter("corner_radius", float(box.corner_radius_top_left))

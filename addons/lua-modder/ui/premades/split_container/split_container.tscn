@@ -1,15 +1,15 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://0ajfc2ujd1tf"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/split_container/ui_component_split_container.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://baqvrwjbntbf" path="res://addons/lua-modder/ui/premades/split_container/ui_component_split_container.gd" id="1_script"]
 
-[node name="SplitContainer" type="HSplitContainer"]
+[node name="SplitContainer" type="HSplitContainer" unique_id=424524034]
 custom_minimum_size = Vector2(240, 120)
 script = ExtResource("1_script")
 
-[node name="First" type="MarginContainer" parent="."]
+[node name="First" type="MarginContainer" parent="." unique_id=1174551074]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Second" type="MarginContainer" parent="."]
+[node name="Second" type="MarginContainer" parent="." unique_id=1034314401]
 layout_mode = 2
 size_flags_horizontal = 3

@@ -17,7 +17,7 @@ func setup(definition: UIComponentDefinition, content_root: Control) -> void:
 #region Events
 func on_event(event_name: StringName, handler: Callable) -> bool:
 	errors.clear()
-	if not _definition.events.has(event_name):
+	if not _definition.events.has(event_name) and event_name != UIKeys.EVENT_ACTIVATED:
 		return _error("Unknown component event '%s'." % event_name)
 	
 	if not handler.is_valid():
@@ -56,7 +56,7 @@ func off_event(event_name: StringName, handler: Callable) -> bool:
 
 func emit_event(event_name: StringName, arguments: Array = []) -> bool:
 	errors.clear()
-	if not _definition.events.has(event_name):
+	if not _definition.events.has(event_name) and event_name != UIKeys.EVENT_ACTIVATED:
 		return _error("Unknown component event '%s'." % event_name)
 	
 	for argument in arguments:

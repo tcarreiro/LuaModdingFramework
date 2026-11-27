@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://belrmlytiew18"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/radio_button/ui_component_radio_button.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://ci0xj6aal43gu" path="res://addons/lua-modder/ui/premades/radio_button/ui_component_radio_button.gd" id="1_script"]
 
-[node name="RadioButton" type="CheckBox"]
+[node name="RadioButton" type="CheckBox" unique_id=625246449]
 script = ExtResource("1_script")

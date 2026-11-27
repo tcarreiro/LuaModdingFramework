@@ -28,6 +28,12 @@ var _to: Dictionary = {}
 
 var _base_scale := Vector2.ONE
 var _base_opacity := 1.0
+var _within_hover := false
+var _within_pressed := false
+var _within_focus := false
+var _texture_resolver: Callable
+var _composite_boxes: Dictionary = {}
+var _within_boxes_installed := false
 
 var _original_boxes: Dictionary = {}
 var _original_font_overrides: Dictionary = {}
@@ -38,10 +44,11 @@ var _live_font := Color.WHITE
 var _font_active := false
 
 
-func setup(target: Control, prepared_style: UIStyleDefinition, visual_target: Control = null) -> void:
+func setup(target: Control, prepared_style: UIStyleDefinition, visual_target: Control = null, texture_resolver: Callable = Callable()) -> void:
 	control = target
 	_box_control = visual_target if visual_target != null else target
 	style = prepared_style
+	_texture_resolver = texture_resolver
 	_base_scale = _read_scale()
 	_base_opacity = control.modulate.a
 	_remember_theme()
@@ -61,21 +68,35 @@ func refresh() -> void:
 	set_state(_detect_state())
 
 
-func set_state(next_state: String) -> void:
+func set_within_states(hover: bool, pressed: bool, focus: bool) -> void:
+	if not style.states.has("hover_within") and not style.states.has("pressed_within") \
+			and not style.states.has("focus_within"):
+		return
+	if hover == _within_hover and pressed == _within_pressed and focus == _within_focus:
+		return
+	var previous_values := _current_values(current_state)
+	_within_hover = hover
+	_within_pressed = pressed
+	_within_focus = focus
+	set_state(_detect_state(), true, previous_values)
+
+
+func set_state(next_state: String, force: bool = false, source_override: Dictionary = {}) -> void:
 	if control == null or not is_instance_valid(control):
 		return
 
-	if next_state not in VISUAL_STATES or next_state == current_state:
+	if next_state not in VISUAL_STATES or next_state == current_state and not force:
 		return
 
 	var previous := current_state
-	var source := _current_values(previous)
+	var source := source_override if not source_override.is_empty() else _current_values(previous)
 	var destination := _target_values(next_state)
 
 	_stop_tween()
 	_restore_theme()
 	current_state = next_state
 	_apply_non_button_state_box(current_state)
+	_apply_composite_button_box()
 	
 	var config := style.transition
 	var duration := float(config.get("duration", 0.0))
@@ -109,6 +130,7 @@ func set_state(next_state: String) -> void:
 
 	if _from.is_empty():
 		_restore_theme()
+		_apply_composite_button_box()
 		return
 
 	_start_tween(duration, config)
@@ -164,6 +186,7 @@ func _on_finished(generation: int) -> void:
 
 	_apply_progress(1.0)
 	_restore_theme()
+	_apply_composite_button_box()
 	_tween = null
 
 
@@ -208,14 +231,12 @@ func _detect_state() -> String:
 
 
 func _target_values(state_name: String) -> Dictionary:
-	var normal: Dictionary = style.states.get("normal", {})
-	var current: Dictionary = style.states.get(state_name, {})
+	var combined := _resolved_state_values(state_name)
 	var result := {
-		"opacity": current.get("opacity", normal.get("opacity", _base_opacity)),
-		"scale": current.get("scale", normal.get("scale", _base_scale)),
-		"font_color": current.get("font_color", normal.get("font_color",
-					_font_palette.get(FONT_BY_STATE[state_name], Color.WHITE))
-		)
+		"opacity": combined.get("opacity", _base_opacity),
+		"scale": combined.get("scale", _base_scale),
+		"font_color": combined.get("font_color",
+			_font_palette.get(FONT_BY_STATE[state_name], Color.WHITE))
 	}
 	var box := _box_for_state(state_name)
 	if box != null:
@@ -223,6 +244,34 @@ func _target_values(state_name: String) -> Dictionary:
 		if background != null:
 			result["background_color"] = background
 	return result
+
+
+func _resolved_state_values(state_name: String) -> Dictionary:
+	var result: Dictionary = style.states.get("normal", {}).duplicate(true)
+	if state_name != "normal":
+		result.merge(style.states.get(state_name, {}), true)
+	for name in _active_within_states():
+		result.merge(style.states.get(name, {}), true)
+	return result
+
+
+func _active_within_states() -> Array[String]:
+	var names: Array[String] = []
+	if _within_focus and style.states.has("focus_within"):
+		names.append("focus_within")
+	if _within_hover and style.states.has("hover_within"):
+		names.append("hover_within")
+	if _within_pressed and style.states.has("pressed_within"):
+		names.append("pressed_within")
+	return names
+
+
+func _has_within_visual() -> bool:
+	for name in _active_within_states():
+		for property_name in style.states[name]:
+			if property_name in UIStyleBoxCompiler.VISUAL_PROPERTIES:
+				return true
+	return false
 
 
 func _current_values(state_name: String) -> Dictionary:
@@ -249,7 +298,7 @@ func _apply_scalar_values(values: Dictionary, excluded: Array) -> void:
 	if "scale" not in excluded and _has_state_transform("scale"):
 		_write_scale(values["scale"])
 	if "font_color" not in excluded:
-		var active_state: Dictionary = style.states.get(current_state, {})
+		var active_state := _resolved_state_values(current_state)
 		if active_state.has("font_color"):
 			_apply_live_font(values["font_color"])
 
@@ -270,6 +319,14 @@ func _apply_non_button_state_box(state_name: String) -> void:
 	var box := _box_for_state(state_name)
 	if box == null:
 		return
+	# Non-button controls also need to preserve layout padding across states.
+	# State-specific padding takes precedence when explicitly provided.
+	if not UIStyleProperties.has_edges(_resolved_state_values(state_name), "padding"):
+		var installed := _original_boxes.get(box_name) as StyleBox
+		if installed != null:
+			box = box.duplicate(true)
+			for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				box.set_content_margin(side, installed.get_content_margin(side))
 	_box_control.add_theme_stylebox_override(box_name, box)
 	_original_boxes[box_name] = box
 #endregion
@@ -277,21 +334,89 @@ func _apply_non_button_state_box(state_name: String) -> void:
 
 #region Background transition
 func _box_for_state(state_name: String) -> StyleBox:
+	var base := _base_box_for_state(state_name)
+	if not _has_within_visual():
+		return base
+	var key := state_name + ":" + ",".join(PackedStringArray(_active_within_states()))
+	if _composite_boxes.has(key):
+		return _composite_boxes[key]
+
+	var appearance := style.visual.duplicate(true)
+	for name in ["normal", state_name] + _active_within_states():
+		var values: Dictionary = style.states.get(name, {})
+		var visual: Dictionary = {}
+		for property_name in UIStyleBoxCompiler.VISUAL_PROPERTIES:
+			if values.has(property_name):
+				visual[property_name] = values[property_name]
+		for origin in ["background_color", "background_image", "background_gradient"]:
+			if visual.has(origin):
+				for alternative in ["background_color", "background_image", "background_gradient"]:
+					if alternative != origin:
+						appearance.erase(alternative)
+				break
+		appearance = UIStyleProperties.merge_layer(appearance, visual)
+
+	var compiler := UIStyleBoxCompiler.new()
+	compiler.texture_resolver = _texture_resolver
+	var box := compiler.compile(appearance)
+	if box == null:
+		push_warning("Unable to compile within-state style: %s" % str(compiler.errors))
+		return base
+	# Preserve installed content margins unless within states explicitly change padding.
+	var changes_padding := false
+	for name in _active_within_states():
+		if UIStyleProperties.has_edges(style.states[name], "padding"):
+			changes_padding = true
+			break
+	if not changes_padding:
+		# The installed StyleBox includes layout padding; the registry copy may not.
+		var installed: StyleBox = _original_boxes.get(state_name) as StyleBox
+		if installed == null:
+			var slot := "normal" if _box_control is BaseButton else String(UIStyleApplier.native_stylebox_slot(_box_control))
+			installed = _original_boxes.get(slot) as StyleBox
+		var margin_source := installed if installed != null else base
+		if margin_source != null:
+			for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				box.set_content_margin(side, margin_source.get_content_margin(side))
+	_composite_boxes[key] = box
+	return box
+
+
+func _base_box_for_state(state_name: String) -> StyleBox:
 	if _box_control is BaseButton:
 		var key := state_name
 		if key == "focus" and not style.styleboxes.has("focus"):
 			key = "normal"
 		elif key == "hover_pressed" and not style.styleboxes.has(key):
 			key = "pressed"
-		return style.styleboxes.get(
-			key, style.styleboxes.get("normal")
-		) as StyleBox
+		return style.styleboxes.get(key, style.styleboxes.get("normal")) as StyleBox
 	var slot := UIStyleApplier.native_stylebox_slot(_box_control)
 	if not slot.is_empty():
 		var fallback := "normal" if slot == &"normal" else "panel"
 		return style.state_styleboxes.get(state_name,
 			style.styleboxes.get(fallback, style.styleboxes.get("normal"))) as StyleBox
 	return null
+
+
+func _apply_composite_button_box() -> void:
+	if not _box_control is BaseButton:
+		return
+	if not _has_within_visual():
+		if _within_boxes_installed:
+			for name in BUTTON_BOXES:
+				var original: StyleBox = _original_boxes.get(name)
+				if original != null:
+					_box_control.add_theme_stylebox_override(StringName(name), original)
+				else:
+					_box_control.remove_theme_stylebox_override(StringName(name))
+			_within_boxes_installed = false
+		return
+	var box := _box_for_state(current_state)
+	if box == null:
+		return
+	for name in BUTTON_BOXES:
+		_box_control.add_theme_stylebox_override(StringName(name), box)
+	_within_boxes_installed = true
 
 
 func _background(box: StyleBox) -> Variant:

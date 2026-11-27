@@ -31,6 +31,7 @@ func get_api_functions() -> Dictionary[String, Callable]:
 		"open": Callable(self, "_api_open"),
 		"set": Callable(self, "_api_set"),
 		"animate": Callable(self, "_api_animate"),
+		"set_material_uniform": Callable(self, "_api_set_material_uniform"),
 		"get_properties": Callable(self, "_api_get_properties"),
 		"close": Callable(self, "_api_close"),
 		"on": Callable(self, "_api_on"),
@@ -233,6 +234,20 @@ func _api_get_properties(component: Variant) -> Variant:
 		errors.append("UI component '%s' is unavailable." % id)
 		return null
 	return LuaUtils.to_lua_value(_state._lua_state, _registry.describe_recognized_properties(id, _trusted_consumer))
+
+
+func _api_set_material_uniform(handle: Variant, uniform_name: Variant, value: Variant) -> bool:
+	var instance := _get_instance(handle)
+	if instance == null or typeof(uniform_name) != TYPE_STRING:
+		return false
+	var budget: Array[int] = [0]
+	var converted := _convert_value(value, 0, budget)
+	if not errors.is_empty():
+		return false
+	if not instance.set_material_uniform(uniform_name, converted):
+		errors.append_array(_registry.errors)
+		return false
+	return true
 
 
 func _api_animate(handle: Variant, animation_id: Variant) -> bool:

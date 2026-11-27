@@ -1,9 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dvwmkauodv2d7"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/context_menu/ui_component_context_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bfkj44vjsd01d" path="res://addons/lua-modder/ui/premades/context_menu/ui_component_context_menu.gd" id="1_script"]
 
-[node name="ContextMenu" type="PanelContainer"]
+[node name="ContextMenu" type="PanelContainer" unique_id=1745684963]
 script = ExtResource("1_script")
 
-[node name="Content" type="VBoxContainer" parent="."]
+[node name="Content" type="VBoxContainer" parent="." unique_id=1427113089]
 layout_mode = 2

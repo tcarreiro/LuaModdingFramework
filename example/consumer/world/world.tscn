@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://nxspnv58pux3"]
 
+[ext_resource type="PackedScene" uid="uid://dp76w3qdopgnq" path="res://example/consumer/character/character.tscn" id="1_6c3a5"]
+
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
 background_color = Color(0.13, 0.19, 0.28, 1)
@@ -15,19 +17,24 @@ roughness = 0.95
 material = SubResource("material_floor")
 size = Vector2(50, 50)
 
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_6c3a5"]
+data = PackedVector3Array(25, 0, 25, -25, 0, 25, 25, 0, -25, -25, 0, 25, -25, 0, -25, 25, 0, -25)
+
 [node name="World" type="Node3D" unique_id=1996970985]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=213368511]
 environment = SubResource("environment")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=130371874]
-transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 10, 17)
-current = true
-fov = 58.0
-
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=511562283]
 transform = Transform3D(0.86601907, -0.25000688, 0.43302146, 0, 0.86602384, 0.50000274, -0.500011, -0.43301192, 0.74999315, 0, 10, 0)
-light_energy = 0.7
 
-[node name="Floor" type="MeshInstance3D" parent="." unique_id=1731733707]
+[node name="Character" parent="." unique_id=1226192473 instance=ExtResource("1_6c3a5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.074627, 0, -18.99033)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=52422610]
+
+[node name="Floor" type="MeshInstance3D" parent="StaticBody3D" unique_id=1731733707]
 mesh = SubResource("plane")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1897685482]
+shape = SubResource("ConcavePolygonShape3D_6c3a5")

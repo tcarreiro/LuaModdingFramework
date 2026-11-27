@@ -2,7 +2,7 @@ class_name UIStyleBoxCompiler extends RefCounted
 
 const VISUAL_PROPERTIES := [
 	"background_color", "border_color", "border_width", "border_radius",
-	"drop_shadow_color", "drop_shadow_size", "drop_shadow_offset", "background_image",
+	"drop_shadow_color", "drop_shadow_size", "drop_shadow_offset", "background_image", "background_gradient",
 	"background_image_slice", "background_image_tint", "background_image_stretch",
 	"draw_center", "padding",
 	"padding_left", "padding_top", "padding_right", "padding_bottom",
@@ -49,6 +49,11 @@ func validate_properties(properties: Dictionary) -> bool:
 			if typeof(value) != TYPE_STRING or value.is_empty():
 				errors.append("Visual background_image must be a nonempty asset ID.")
 				return false
+		elif field == "background_gradient":
+			var factory := UIGradientFactory.new()
+			if not factory.validate(value):
+				errors.append_array(factory.errors)
+				return false
 		elif field == "background_image_stretch":
 			if value not in ["stretch", "tile", "tile_fit"]:
 				errors.append("Visual background_image_stretch must be stretch, tile or tile_fit.")
@@ -57,6 +62,16 @@ func validate_properties(properties: Dictionary) -> bool:
 			if typeof(value) != TYPE_BOOL:
 				errors.append("Visual draw_center must be boolean.")
 				return false
+	if properties.has("background_gradient"):
+		if properties.has("background_image") or properties.has("background_color"):
+			errors.append("background_gradient cannot be combined with background_image or background_color. Choose one background source.")
+			return false
+		for name in properties:
+			var field := String(name)
+			if field in ["border_color", "border_width", "border_radius", "corner_radius", "drop_shadow_color", "drop_shadow_size", "drop_shadow_offset"] \
+					or field.begins_with("border_") or field.begins_with("corner_radius_"):
+				errors.append("background_gradient uses a StyleBoxTexture and cannot combine with '%s'. Use another visual layer for rounded borders and shadows." % field)
+				return false
 	if properties.has("background_image"):
 		for name in properties:
 			var field := String(name)
@@ -64,7 +79,7 @@ func validate_properties(properties: Dictionary) -> bool:
 					or field.begins_with("border_") or field.begins_with("corner_radius_"):
 				errors.append("background_image cannot be combined with '%s' in a single StyleBoxTexture. Use an additional visual layer." % field)
 				return false
-	else:
+	elif not properties.has("background_gradient"):
 		for name in properties:
 			var field := String(name)
 			if field in ["background_image_tint", "background_image_stretch", "background_image_slice"] \
@@ -87,6 +102,8 @@ func compile(properties: Dictionary) -> StyleBox:
 	var result: StyleBox
 	if properties.has("background_image"):
 		result = _create_texture(properties)
+	elif properties.has("background_gradient"):
+		result = _create_gradient(properties)
 	else:
 		result = _create_flat(properties)
 	
@@ -173,6 +190,19 @@ func _create_texture(properties: Dictionary) -> StyleBoxTexture:
 		errors.append("Unable to resolve texture '%s'." % asset)
 		return null
 	
+	return _create_texture_box(properties, texture)
+
+
+func _create_gradient(properties: Dictionary) -> StyleBoxTexture:
+	var factory := UIGradientFactory.new()
+	var texture := factory.create(properties["background_gradient"])
+	if texture == null:
+		errors.append_array(factory.errors)
+		return null
+	return _create_texture_box(properties, texture)
+
+
+func _create_texture_box(properties: Dictionary, texture: Texture2D) -> StyleBoxTexture:
 	var box := StyleBoxTexture.new()
 	box.texture = texture
 	if UIStyleProperties.has_edges(properties, "background_image_slice"):

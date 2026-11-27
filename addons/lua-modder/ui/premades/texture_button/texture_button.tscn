@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://6otpeibg4mxt"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/texture_button/ui_component_texture_button.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://byl0ikird0afg" path="res://addons/lua-modder/ui/premades/texture_button/ui_component_texture_button.gd" id="1_script"]
 
-[node name="TextureButton" type="TextureButton"]
+[node name="TextureButton" type="TextureButton" unique_id=2028388060]
 custom_minimum_size = Vector2(42, 42)
 script = ExtResource("1_script")

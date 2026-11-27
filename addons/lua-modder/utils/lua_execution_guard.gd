@@ -23,6 +23,12 @@ var _running: bool = false
 
 var _active_coroutine: LuaCoroutine
 
+
+func _init() -> void:
+	max_instructions = LuaModderProjectSettings.get_positive_int(LuaModderProjectSettings.LUA_MAX_INSTRUCTIONS, DEFAULT_MAX_INSTRUCTIONS)
+	max_duration_ms = LuaModderProjectSettings.get_positive_int(LuaModderProjectSettings.LUA_MAX_DURATION_MS, DEFAULT_MAX_DURATION_MS)
+	max_memory_bytes = LuaModderProjectSettings.get_positive_int(LuaModderProjectSettings.LUA_MAX_MEMORY_BYTES, DEFAULT_MAX_MEMORY_BYTES)
+
 static func restrict_base_functions(lua_state: LuaState) -> void:
 	for function_name in ["dofile", "loadfile", "load", "collectgarbage"]:
 		lua_state.globals.rawset(function_name, null)

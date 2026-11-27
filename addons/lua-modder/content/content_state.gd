@@ -13,6 +13,10 @@ var _ui_style_registration: UIStyleContentRegistration
 var _ui_style_function: LuaFunction
 var _ui_animation_registration: UIAnimationContentRegistration
 var _ui_animation_function: LuaFunction
+var _ui_graphics_registration: UIGraphicsContentRegistration
+var _ui_particles_function: LuaFunction
+var _ui_shader_function: LuaFunction
+var _ui_material_function: LuaFunction
 var _style_registration_mods: Array[String] = ["core"]
 
 func _init(content_types: ContentTypeRegistry, ui_components: UIComponentRegistry = null, style_registration_mods: Array[String] = ["core"]) -> void:
@@ -52,6 +56,20 @@ func start(startup_settings: Dictionary = {}, mod_versions: Dictionary = {}) -> 
 			_ui_animation_registration = UIAnimationContentRegistration.new(_ui_registry.animation_registry)
 			_ui_animation_function = _lua_state.create_function(_lua_define_animation)
 			_ui_api["define_animation"] = _ui_animation_function
+		if _ui_registry.particle_registry != null or _ui_registry.shader_registry != null or _ui_registry.material_registry != null:
+			_ui_graphics_registration = UIGraphicsContentRegistration.new(
+				_ui_registry.material_registry.assets if _ui_registry.material_registry != null else null,
+				_ui_registry.particle_registry, _ui_registry.shader_registry, _ui_registry.material_registry
+			)
+			if _ui_registry.particle_registry != null:
+				_ui_particles_function = _lua_state.create_function(_lua_define_particles)
+				_ui_api["define_particles"] = _ui_particles_function
+			if _ui_registry.shader_registry != null:
+				_ui_shader_function = _lua_state.create_function(_lua_define_shader)
+				_ui_api["define_shader"] = _ui_shader_function
+			if _ui_registry.material_registry != null:
+				_ui_material_function = _lua_state.create_function(_lua_define_material)
+				_ui_api["define_material"] = _ui_material_function
 		_lua_state.globals["UI"] = _ui_api
 	var startup: Dictionary = {}
 	for setting_id in startup_settings:
@@ -152,6 +170,15 @@ func _validate_content_api(mod_id: String) -> bool:
 		if not LuaUtils.same_lua_object(_lua_state, current_ui.rawget("get_properties"), _ui_get_properties_function):
 			errors.append("Mod '%s' replaced UI.get_properties." % mod_id)
 			return false
+		for graphics_name in ["define_particles", "define_shader", "define_material"]:
+			var function: LuaFunction
+			match graphics_name:
+				"define_particles": function = _ui_particles_function
+				"define_shader": function = _ui_shader_function
+				"define_material": function = _ui_material_function
+			if function != null and not LuaUtils.same_lua_object(_lua_state, current_ui.rawget(graphics_name), function):
+				errors.append("Mod '%s' replaced UI.%s." % [mod_id, graphics_name])
+				return false
 		if _ui_style_function != null and not LuaUtils.same_lua_object(_lua_state, current_ui.rawget("define_style"), _ui_style_function):
 			errors.append("Mod '%s' replaced UI.define_style." % mod_id)
 			return false
@@ -309,6 +336,36 @@ func _lua_define_style(style_id: Variant, descriptor: Variant) -> bool:
 	return true
 
 
+func _lua_define_particles(particle_id: Variant, descriptor: Variant) -> bool:
+	if not _style_registration_mods.has(_current_mod_id):
+		errors.append("Mod '%s' is not authorized to define particle presets." % _current_mod_id)
+		return false
+	if not _ui_graphics_registration.define_particles(_current_mod_id, particle_id, descriptor):
+		errors.append_array(_ui_graphics_registration.errors)
+		return false
+	return true
+
+
+func _lua_define_shader(shader_id: Variant, descriptor: Variant) -> bool:
+	if not _style_registration_mods.has(_current_mod_id):
+		errors.append("Mod '%s' is not authorized to define shaders." % _current_mod_id)
+		return false
+	if not _ui_graphics_registration.define_shader(_current_mod_id, shader_id, descriptor):
+		errors.append_array(_ui_graphics_registration.errors)
+		return false
+	return true
+
+
+func _lua_define_material(material_id: Variant, descriptor: Variant) -> bool:
+	if not _style_registration_mods.has(_current_mod_id):
+		errors.append("Mod '%s' is not authorized to define UI materials." % _current_mod_id)
+		return false
+	if not _ui_graphics_registration.define_material(_current_mod_id, material_id, descriptor):
+		errors.append_array(_ui_graphics_registration.errors)
+		return false
+	return true
+
+
 func _lua_define_animation(animation_id: Variant, descriptor: Variant) -> bool:
 	if _ui_animation_registration == null:
 		errors.append("UI animation registration is unavailable.")
@@ -444,6 +501,10 @@ func close() -> void:
 	_ui_registration = null
 	_ui_style_registration = null
 	_ui_animation_registration = null
+	_ui_graphics_registration = null
+	_ui_particles_function = null
+	_ui_shader_function = null
+	_ui_material_function = null
 	_ui_animation_function = null
 	_ui_style_function = null
 	_ui_api = null

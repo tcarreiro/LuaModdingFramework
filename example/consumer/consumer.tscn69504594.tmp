@@ -1,0 +1,91 @@
+[gd_scene format=3 uid="uid://dpv2h1jrd2svk"]
+
+[ext_resource type="Script" uid="uid://caapbbvbg4171" path="res://example/consumer/consumer.gd" id="1_consumer"]
+[ext_resource type="PackedScene" uid="uid://nxspnv58pux3" path="res://example/consumer/world/world.tscn" id="2_world"]
+[ext_resource type="Script" uid="uid://cw56tqka0cc51" path="res://addons/lua-modder/ui/ui_root_host.gd" id="3_ui_root"]
+
+[node name="Consumer" type="Control" unique_id=1524902267]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_consumer")
+
+[node name="UIRoot" type="Node" parent="." unique_id=959817827]
+script = ExtResource("3_ui_root")
+
+[node name="WorldViewportContainer" type="SubViewportContainer" parent="." unique_id=659647704]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="WorldViewport" type="SubViewport" parent="WorldViewportContainer" unique_id=473798847]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 0
+
+[node name="World" parent="WorldViewportContainer/WorldViewport" unique_id=205068125 instance=ExtResource("2_world")]
+
+[node name="ScreenMount" type="Control" parent="." unique_id=1790692911]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="HudMount" type="Control" parent="." unique_id=1321230205]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalBackdrop" type="ColorRect" parent="." unique_id=94213867]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0352941, 0.0588235, 0.0980392, 0.87)
+
+[node name="ModalMount" type="CenterContainer" parent="." unique_id=131862784]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LoadingLayer" type="ColorRect" parent="." unique_id=1822425434]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0588235, 0.0980392, 1)
+
+[node name="LoadingMount" type="CenterContainer" parent="LoadingLayer" unique_id=527582430]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

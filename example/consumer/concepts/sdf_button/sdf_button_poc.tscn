@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://duv1gcshx1ujr"]
+
+[ext_resource type="Script" uid="uid://drxxf8wie58a1" path="res://example/consumer/concepts/sdf_button/sdf_button_poc.gd" id="1_script"]
+
+[node name="SDFButtonPOC" type="Control" unique_id=493947190]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")

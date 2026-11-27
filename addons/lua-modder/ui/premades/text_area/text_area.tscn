@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ewuv36eb3c6w"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/text_area/ui_component_text_area.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://ch5mxxxae5k50" path="res://addons/lua-modder/ui/premades/text_area/ui_component_text_area.gd" id="1_script"]
 
-[node name="TextArea" type="TextEdit"]
+[node name="TextArea" type="TextEdit" unique_id=468459548]
 custom_minimum_size = Vector2(220, 105)
 script = ExtResource("1_script")

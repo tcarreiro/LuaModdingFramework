@@ -1,10 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bb7w65adm3ibb"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/tooltip/ui_component_tooltip.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://djcdgg6swlx0u" path="res://addons/lua-modder/ui/premades/tooltip/ui_component_tooltip.gd" id="1_script"]
 
-[node name="Tooltip" type="MarginContainer"]
+[node name="Tooltip" type="MarginContainer" unique_id=1541191948]
 script = ExtResource("1_script")
 
-[node name="Content" type="VBoxContainer" parent="."]
+[node name="Content" type="VBoxContainer" parent="." unique_id=1514567137]
 layout_mode = 2
-mouse_filter = 1

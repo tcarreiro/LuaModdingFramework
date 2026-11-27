@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://be2ncemncf1a7"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/spin_box/ui_component_spin_box.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://2suwmjiepuip" path="res://addons/lua-modder/ui/premades/spin_box/ui_component_spin_box.gd" id="1_script"]
 
-[node name="SpinBox" type="SpinBox"]
+[node name="SpinBox" type="SpinBox" unique_id=803218868]
 script = ExtResource("1_script")

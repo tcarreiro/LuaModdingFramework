@@ -273,6 +273,10 @@ ui_inventory={
 
 joypads/ignore_joypad_on_unfocused_application=true
 
+[lua_modder]
+
+mods/builtin_mods_folder_path="res://example/consumer/mods"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

@@ -14,6 +14,8 @@ func install(components: UIComponentRegistry, styles: UIStyleRegistry) -> bool:
 	if components.is_finalized() or styles.is_finalized():
 		return _fail("Cannot install premades after finalization.")
 	
+	if not UIBuiltinGraphics.install(components, styles, assets):
+		return _fail("Cannot install builtin UI shaders, materials and particles.")
 	var paths: Array[String] = []
 	_discover_scenes(SCENES_PATH, paths)
 	paths.sort()
@@ -84,7 +86,7 @@ func _register_premade(root: Node, scene: PackedScene, path: String,
 	
 	definition.owner_mod_id = ""
 	definition.scene = scene
-	definition.apply_properties = UIPremadeCatalog._apply_properties.bind(assets)
+	definition.apply_properties = UIPremadeCatalog._apply_properties.bind(assets, components.particle_registry, components.material_registry)
 	
 	if not components.register_scene(definition):
 		errors.append_array(components.errors)
@@ -115,9 +117,13 @@ func _register_styles(root: Node, registry: UIStyleRegistry, path: String) -> bo
 
 
 
-static func _apply_properties(control: Control, values: Dictionary, registered_assets: ModAssetRegistry) -> void:
+static func _apply_properties(control: Control, values: Dictionary, registered_assets: ModAssetRegistry, particles: UIParticleRegistry, materials: UIMaterialRegistry) -> void:
 	if control.has_method("set_asset_registry"):
 		control.call("set_asset_registry", registered_assets)
+	if control.has_method("set_particle_registry"):
+		control.call("set_particle_registry", particles)
+	if control.has_method("set_material_registry"):
+		control.call("set_material_registry", materials)
 	control.call("apply_premade_properties", values)
 
 func _fail(message: String) -> bool:

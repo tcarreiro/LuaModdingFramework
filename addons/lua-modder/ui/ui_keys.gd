@@ -4,6 +4,7 @@ class_name UIKeys extends RefCounted
 const PROP_STYLE := "style"
 const PROP_VISIBLE := "visible"
 const PROP_POINTER_EVENTS := "pointer_events"
+const PROP_CLIP_CONTENTS := "clip_contents"
 const PROP_SCALE := "scale"
 
 # Content and behavior
@@ -128,6 +129,7 @@ const EVENT_MOUSE_EXITED := &"mouse_exited"
 const EVENT_FOCUS_ENTERED := &"focus_entered"
 const EVENT_FOCUS_EXITED := &"focus_exited"
 const EVENT_PRESSED := &"pressed"
+const EVENT_ACTIVATED := &"activated"
 const EVENT_TOGGLED := &"toggled"
 const EVENT_CLOSE_REQUESTED := &"close_requested"
 
@@ -135,4 +137,7 @@ const EVENT_CLOSE_REQUESTED := &"close_requested"
 const STATE_NORMAL := "normal"
 const STATE_HOVER := "hover"
 const STATE_PRESSED := "pressed"
+const STATE_HOVER_WITHIN := "hover_within"
+const STATE_PRESSED_WITHIN := "pressed_within"
+const STATE_FOCUS_WITHIN := "focus_within"
 const STATE_DISABLED := "disabled"

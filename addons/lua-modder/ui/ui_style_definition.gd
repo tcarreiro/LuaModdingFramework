@@ -15,6 +15,7 @@ var states: Dictionary = {}
 var transition: Dictionary = {}
 var visual: Dictionary = {}
 var sounds: Dictionary = {}
+var material: Dictionary = {}
 var state_styleboxes: Dictionary = {}
 
 var mod_overrides: Array[String] = []
@@ -40,6 +41,7 @@ func copy() -> UIStyleDefinition:
 	result.transition = transition.duplicate(true)
 	result.visual = visual.duplicate(true)
 	result.sounds = sounds.duplicate()
+	result.material = material.duplicate(true)
 	
 	for state_name in state_styleboxes:
 		result.state_styleboxes[state_name] = state_styleboxes[state_name].duplicate(true)

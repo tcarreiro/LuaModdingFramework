@@ -7,7 +7,8 @@ const STYLEBOX_NAMES := [
 	"disabled", "focus", "panel"
 ]
 const VISUAL_STATES := [
-	"normal", "hover", "pressed", "hover_pressed", "disabled", "focus"
+	"normal", "hover", "pressed", "hover_pressed", "disabled", "focus",
+	"hover_within", "pressed_within", "focus_within"
 ]
 const TRANSITION_PROPERTIES := [
 	"background_color", "font_color", "opacity", "scale"
@@ -15,6 +16,7 @@ const TRANSITION_PROPERTIES := [
 
 var texture_resolver: Callable
 var sound_resolver: Callable
+var material_registry: UIMaterialRegistry
 
 var _definitions: Dictionary[String, UIStyleDefinition] = {}
 var _prepared: Dictionary[String, UIStyleDefinition] = {}
@@ -54,6 +56,10 @@ func finalize() -> bool:
 	if not errors.is_empty():
 		return false
 	
+	if material_registry != null:
+		if not material_registry.shaders.finalize() or not material_registry.finalize():
+			errors.append_array(material_registry.errors)
+			return false
 	for id in _definitions:
 		if not _prepare_style(id, []):
 			return false
@@ -120,12 +126,14 @@ func prepare_inline(id: String, properties: Dictionary, trusted: bool = false, o
 	style.colors.merge(inline.colors, true)
 	style.font_sizes.merge(inline.font_sizes, true)
 	style.sounds.merge(inline.sounds, true)
+	if not inline.material.is_empty():
+		style.material.merge(inline.material, true)
 	for state_name in inline.states:
-		style.states[state_name] = UIStyleProperties.merge_layer(
+		style.states[state_name] = _merge_visual_background(
 			style.states.get(state_name, {}), inline.states[state_name]
 		)
 	style.transition.merge(inline.transition, true)
-	style.visual = UIStyleProperties.merge_layer(style.visual, inline.visual)
+	style.visual = _merge_visual_background(style.visual, inline.visual)
 	if not _validate_groups(style) or not _validate_animation(style):
 		return null
 	if not inline.visual.is_empty() or not inline.states.is_empty():
@@ -172,7 +180,7 @@ func _prepare_style(id: String, visiting: Array[String]) -> bool:
 		
 	for state_name in definition.states:
 		var inherited: Dictionary = result.states.get(state_name, {}).duplicate(true)
-		inherited = UIStyleProperties.merge_layer(inherited, definition.states[state_name])
+		inherited = _merge_visual_background(inherited, definition.states[state_name])
 		result.states[state_name] = inherited
 	
 	result.transition.merge(definition.transition, true)
@@ -191,11 +199,25 @@ func _prepare_style(id: String, visiting: Array[String]) -> bool:
 	for name in definition.styleboxes:
 		result.styleboxes[name] = (definition.styleboxes[name] as StyleBox).duplicate(true)
 	
-	result.visual = UIStyleProperties.merge_layer(result.visual, visual)
+	result.visual = _merge_visual_background(result.visual, visual)
 	result.sounds.merge(definition.sounds, true)
+	result.material.merge(definition.material, true)
 	
 	_prepared[id] = result
 	return true
+
+
+# Uma nova origem de fundo substitui a anterior (inclusive na herança e nos estados).
+# Os demais atributos, como padding, continuam combinados normalmente.
+func _merge_visual_background(previous: Dictionary, incoming: Dictionary) -> Dictionary:
+	var base := previous.duplicate(true)
+	for name in ["background_gradient", "background_image", "background_color"]:
+		if incoming.has(name):
+			for alternative in ["background_gradient", "background_image", "background_color"]:
+				if alternative != name:
+					base.erase(alternative)
+			break
+	return UIStyleProperties.merge_layer(base, incoming)
 
 
 func _compile_visual_style(style: UIStyleDefinition) -> bool:
@@ -236,7 +258,7 @@ func _compile_visual_style(style: UIStyleDefinition) -> bool:
 			visual_base = UIStyleProperties.merge_layer(visual_base, {
 				"padding": UIStyleProperties.edges(style.layout, "padding")
 			})
-		var appearance := UIStyleProperties.merge_layer(visual_base, visual_override)
+		var appearance := _merge_visual_background(visual_base, visual_override)
 		var state_box := compiler.compile(appearance)
 		if state_box == null:
 			return _style_compile_error(style.id, compiler.errors)
@@ -344,8 +366,10 @@ func _valid_layout(name: String, value: Variant) -> bool:
 		"padding_left", "padding_top", "padding_right", "padding_bottom", \
 		"margin_left", "margin_top", "margin_right", "margin_bottom":
 			return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and value >= 0
-		"min_size":
-			return value is Vector2 and value.x >= 0 and value.y >= 0
+		"size", "min_size":
+			return UIStyleDimensions.valid_vector(value)
+		"width", "height", "min_width", "min_height", "max_width", "max_height":
+			return UIStyleDimensions.valid_dimension(value)
 		"stretch_x", "stretch_y":
 			return value is String and value in [
 				"fill", "expand", "expand_fill",
@@ -435,6 +459,10 @@ func _validate_animation(definition: UIStyleDefinition) -> bool:
 						return _invalid_state_property(definition.id, state_name, property_name)
 				"background_image":
 					if typeof(value) != TYPE_STRING or value.is_empty():
+						return _invalid_state_property(definition.id, state_name, property_name)
+				"background_gradient":
+					var factory := UIGradientFactory.new()
+					if not factory.validate(value):
 						return _invalid_state_property(definition.id, state_name, property_name)
 				"background_image_stretch":
 					if value not in ["stretch", "tile", "tile_fit"]:

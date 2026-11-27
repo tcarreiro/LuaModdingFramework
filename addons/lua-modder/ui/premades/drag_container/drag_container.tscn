@@ -1,10 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://katjxiq3ynf"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/drag_container/ui_component_drag_container.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://csi0mqgio8xkc" path="res://addons/lua-modder/ui/premades/drag_container/ui_component_drag_container.gd" id="1_script"]
 
-[node name="DragContainer" type="PanelContainer"]
+[node name="DragContainer" type="PanelContainer" unique_id=1959156570]
 script = ExtResource("1_script")
 
-[node name="Content" type="MarginContainer" parent="."]
+[node name="Content" type="MarginContainer" parent="." unique_id=1515764101]
 layout_mode = 2
 mouse_filter = 2

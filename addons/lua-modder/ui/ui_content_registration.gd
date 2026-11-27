@@ -10,7 +10,8 @@ const PROPERTY_TYPES := {
 	"bool": TYPE_BOOL,
 	"int": TYPE_INT,
 	"float": TYPE_FLOAT,
-	"array": TYPE_ARRAY
+	"array": TYPE_ARRAY,
+	"dictionary": TYPE_DICTIONARY
 }
 
 var errors: Array[String] = []
@@ -125,6 +126,8 @@ func _read_properties(value: Variant) -> Dictionary:
 			var default_value: Variant
 			if expected_type == TYPE_ARRAY:
 				default_value = _read_scalar_array(schema["default"])
+			elif expected_type == TYPE_DICTIONARY:
+				default_value = _read_nested_table(schema["default"])
 			else:
 				default_value = _read_scalar(schema["default"])
 			if not errors.is_empty():
@@ -216,6 +219,8 @@ func _read_node_props(value: Variant) -> Dictionary:
 			var table := (raw_value as LuaTable).to_dictionary()
 			if table.size() == 1 and typeof(table.get("$prop")) == TYPE_STRING:
 				result[name] = {"$prop": table["$prop"]}
+			elif name == "uniforms":
+				result[name] = _read_nested_table(raw_value)
 			elif UIStyleProperties.is_property(name):
 				var parser := UIStyleContentRegistration.new(_registry.style_registry)
 				result[name] = parser.convert_inline_value(raw_value, name)
@@ -228,6 +233,28 @@ func _read_node_props(value: Variant) -> Dictionary:
 			result[name] = _read_scalar(raw_value)
 		if not errors.is_empty():
 			return {}
+	return result
+
+
+func _read_nested_table(value: Variant, depth: int = 0) -> Variant:
+	if depth > 6 or not _is_table(value):
+		_fail("UI uniforms are expected as a bounded table.")
+		return null
+	var source: Dictionary = (value as LuaTable).to_dictionary()
+	if source.size() > MAX_PROPERTIES:
+		_fail("Too many uniform entries.")
+		return null
+	var result: Dictionary = {}
+	for name in source:
+		if typeof(name) != TYPE_STRING:
+			_fail("Uniform names must be strings.")
+			return null
+		if _is_table(source[name]):
+			result[name] = _read_nested_table(source[name], depth + 1)
+		else:
+			result[name] = _read_scalar(source[name])
+		if not errors.is_empty():
+			return null
 	return result
 
 

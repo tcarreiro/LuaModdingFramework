@@ -33,3 +33,6 @@ mesh = SubResource("CapsuleMesh_rdsdm")
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="Visuals" unique_id=2081735650]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0042419434, 1.6734009, -0.37451172)
 mesh = SubResource("BoxMesh_jqauh")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1788201676]
+transform = Transform3D(1, 0, 0, 0, 0.7387695, 0.67395824, 0, -0.67395824, 0.7387695, 0, 4.8230934, 4.7630167)

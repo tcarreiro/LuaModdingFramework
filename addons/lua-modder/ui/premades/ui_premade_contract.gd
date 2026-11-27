@@ -20,7 +20,8 @@ static func create_definition(id: String, properties: Dictionary = {},
 		UIKeys.PROP_POINTER_EVENTS: {
 			"type": TYPE_STRING,
 			"mod_editable": true
-		}
+		},
+		UIKeys.PROP_CLIP_CONTENTS: property(TYPE_BOOL, false)
 	}
 	definition.properties.merge(properties, true)
 	
@@ -40,6 +41,8 @@ static func create_definition(id: String, properties: Dictionary = {},
 
 
 static func apply_common(control: Control, values: Dictionary) -> void:
+	if values.has(UIKeys.PROP_CLIP_CONTENTS):
+		control.clip_contents = values[UIKeys.PROP_CLIP_CONTENTS]
 	if values.has(UIKeys.PROP_VISIBLE):
 		control.visible = values[UIKeys.PROP_VISIBLE]
 	

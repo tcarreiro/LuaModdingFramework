@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://1oyqwk4cu8x4"]
 
-[ext_resource type="Script" path="res://addons/lua-modder/ui/premades/rich_text/ui_component_rich_text.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://6b0flw87ohy7" path="res://addons/lua-modder/ui/premades/rich_text/ui_component_rich_text.gd" id="1_script"]
 
-[node name="RichText" type="RichTextLabel"]
+[node name="RichText" type="RichTextLabel" unique_id=576838899]
 custom_minimum_size = Vector2(160, 24)
 bbcode_enabled = true
 fit_content = true

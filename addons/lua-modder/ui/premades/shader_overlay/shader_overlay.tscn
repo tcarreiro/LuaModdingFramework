@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://d4iqonmt1qlo6"]
+
+[ext_resource type="Script" uid="uid://cifgfm6dnp43j" path="res://addons/lua-modder/ui/premades/shader_overlay/ui_component_shader_overlay.gd" id="1_script"]
+
+[node name="ShaderOverlay" type="ColorRect" unique_id=1682556347]
+mouse_filter = 2
+script = ExtResource("1_script")

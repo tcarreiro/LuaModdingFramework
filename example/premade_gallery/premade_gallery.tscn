@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://6ke7ah74vk4h"]
+[gd_scene format=3 uid="uid://c2e2xs2ak10yn"]
 
-[ext_resource type="Script" uid="uid://58h2f58vy2y3" path="res://example/premade_gallery/premade_gallery.gd" id="1_gallery"]
+[ext_resource type="Script" uid="uid://ctkj72v83icjq" path="res://example/premade_gallery/premade_gallery.gd" id="1_gallery"]
 
-[node name="PremadeGallery" type="Control" unique_id=380303072]
+[node name="LuaPremadeGallery" type="Control" unique_id=1346513271]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
